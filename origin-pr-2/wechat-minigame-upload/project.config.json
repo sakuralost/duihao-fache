@@ -37,7 +37,7 @@
     },
     "minifyWXSS": true,
     "minifyWXML": true,
-    "ignoreUploadUnusedFiles": true
+    "ignoreUploadUnusedFiles": false
   },
   "compileType": "game",
   "libVersion": "3.8.1",

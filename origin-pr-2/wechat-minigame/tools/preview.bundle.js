@@ -28,15 +28,16 @@ function define(id, fn) { modules[id] = { fn: fn, exports: {}, inited: false }; 
 define("./js/config", function(require, module, exports) {
 /* 对号发车 — 布局常量与可替换配置 */
 
-// 开通流量主后，把激励视频广告位 ID 填到这里即可接入真广告。
-// 留空时走「观看（广告占位）」倒计时，并给予同等奖励，方便开发与提审前联调。
-const AD_UNIT_ID = '';
+// 流量主激励视频广告位 ID。到微信公众平台 → 流量主 → 广告管理 → 新建「激励视频」，
+// 复制 adunit- 开头的那一串填到这里。复活、开车位、撤销共用这一条。
+// 留空时本地预览走倒计时占位，不会调 wx.createRewardedVideoAd；正式包必须填上。
+const AD_UNIT_ID = 'adunit-03972ec4b8c2815a';
 
 // 备案截图专用开关：仅在微信开发者工具里截备案图时临时改为 true，截完必须改回 false（正式版保持关闭）。
 const CAPTURE_MODE = false;
 
 const SAVE_KEY = 'duihao-wechat-progress';
-const VERSION = 'DUIHAO-WX-1.0.4';
+const VERSION = 'DUIHAO-WX-1.0.7';
 
 // 舞台逻辑分辨率（与网页版一致）
 const STAGE_W = 390, STAGE_H = 844;
@@ -44,6 +45,8 @@ const STAGE_W = 390, STAGE_H = 844;
 const CELL = 44, LOT_X = 63, LOT_Y = 306, COLS = 6, ROWS = 8;
 const SPOT_H = 106, SPOT_Y = 156, SPOT_CY = SPOT_Y + 8 + 41, MAX_EXTRA = 2;
 const ROAD_Y = 286, LANE_L = 47, LANE_R = 343, LANE_B = 682;
+// 进站走下方横道，离站走车位前沿向右，两条路不重合。
+const IN_Y = 300, OUT_Y = 268;
 const HEAD_X = 46, FEET_Y = 132, PAX_SP = 25, PAX_GROUP_GAP = 26, VISIBLE = 12;
 // 连发：下一次离站开始距上一次不超过此时长（秒），或同一次点击连锁发车。
 // 2 秒覆盖「上一辆还在上客/离站时已经把下一辆送出、车在路口等车位」的节奏；等车位空出来再点，一般会断档。
@@ -57,6 +60,9 @@ const PAX_FLIP_IDLE = 1;
 const SHARE_TITLE = '帮我解锁一个车位！《对号发车》';
 const SHARE_IMAGE = 'assets/share-illu.jpg';
 
+// 官方「评价与推荐」组件的固定 openlink，文档要求原样复制，不是公众平台登录 token。
+const RECOMMEND_OPENLINK = 'TWFRCqV5WeM2AkMXhKwJ03MhfPOieJfAsvXKUbWvQFQtLyyA5etMPabBehga950uzfZcH3Vi3QeEh41xRGEVFw';
+
 // 游戏圈首页（游戏内打开）。来自 MP → 游戏圈 → 基础设置 → 游戏内打开。
 const GAME_CLUB_OPENLINK = '-SSEykJvFV3pORt5kTNpSxOGrDgxFr91wHUyG6LqPylSSR_tWYDokPbcRKtTvLg7Udvxa4hF_utX0uQ1Kg2xk7z1MfgG71ApiroUd20uEjCqIsB-Q_FLvtLCvIufAi9zQW31mrP_060cqbkEAaGiSCNeJNEaTppMc2WrXS_Z2E8802iQu5a-xYFF-xBild2-TFydkJ7HT32EQC3UU8fFT1JB6ZRkFvmFwbljQrTwiIsKIX0Q1WfJTOO49p5saz0__GRwcKGmFv6WzW2UAyS-jRMseTPJVz42PsgepDo42Jyw1mUWVnCOchpYD65eoqPyQcdrXnNLbbcAq5sXRMhoxA';
 
@@ -68,10 +74,10 @@ module.exports = {
   STAGE_W, STAGE_H,
   CELL, LOT_X, LOT_Y, COLS, ROWS,
   SPOT_H, SPOT_Y, SPOT_CY, MAX_EXTRA,
-  ROAD_Y, LANE_L, LANE_R, LANE_B,
+  ROAD_Y, IN_Y, OUT_Y, LANE_L, LANE_R, LANE_B,
   HEAD_X, FEET_Y, PAX_SP, PAX_GROUP_GAP, VISIBLE, COMBO_WINDOW,
   VEH_W, DIR_ROT, CNAME, CCOL, PAX_FLIP_IDLE,
-  SHARE_TITLE, SHARE_IMAGE, GAME_CLUB_OPENLINK, PLACEHOLDER_AD_SEC,
+  SHARE_TITLE, SHARE_IMAGE, RECOMMEND_OPENLINK, GAME_CLUB_OPENLINK, PLACEHOLDER_AD_SEC,
 };
 
 });
@@ -287,6 +293,48 @@ function openGameClub(openlink) {
   });
 }
 
+let recommendMgr = null;
+let recommendReady = false;
+let recommendBusy = false;
+
+function openRecommend(openlink) {
+  return new Promise((resolve, reject) => {
+    const inGame = hasWx && !hasDomPointer() && typeof wx.createPageManager === 'function';
+    if (!inGame) {
+      reject({ errCode: -3, errMsg: 'preview' });
+      return;
+    }
+    if (!openlink) {
+      reject({ errCode: -1, errMsg: 'openlink empty' });
+      return;
+    }
+    if (recommendBusy) {
+      reject({ errCode: -7, errMsg: 'busy' });
+      return;
+    }
+    try {
+      if (!recommendMgr) recommendMgr = wx.createPageManager();
+    } catch (e) {
+      reject(e);
+      return;
+    }
+    const show = () => {
+      try { recommendMgr.show(); resolve(); } catch (e) { reject(e); }
+    };
+    if (recommendReady) { show(); return; }
+    recommendBusy = true;
+    recommendMgr.load({ openlink }).then(() => {
+      recommendBusy = false;
+      recommendReady = true;
+      show();
+    }).catch((err) => {
+      recommendBusy = false;
+      recommendReady = false;
+      reject(err || { errCode: -5, errMsg: 'load failed' });
+    });
+  });
+}
+
 function createRewardedVideoAd(adUnitId) {
   if (!adUnitId) return null;
   if (hasWx && typeof wx.createRewardedVideoAd === 'function') {
@@ -309,7 +357,7 @@ module.exports = {
   loadStorage, saveStorage, onTouch,
   showShareMenu, onShareAppMessage, shareAppMessage,
   onShow, onHide, onResize, keepScreenOn, setFPS,
-  createRewardedVideoAd, openGameClub, loadImage,
+  createRewardedVideoAd, openGameClub, openRecommend, loadImage,
 };
 
 });
@@ -413,6 +461,7 @@ define("./js/logic", function(require, module, exports) {
         };
       }),
       spots: new Array(spotsN).fill(-1),
+      nextSpot: 0,
       q: P.q, gsz: P.gsz, gid: P.gid, qi: 0, over: null, why: null,
       departed: 0,
       gates: (level.gates || []).map(g => ({ x: g.x, y: g.y, open: g.open | 0 })),
@@ -426,6 +475,7 @@ define("./js/logic", function(require, module, exports) {
       spots: s.spots.slice(),
       q: s.q, gsz: s.gsz, gid: s.gid, qi: s.qi, over: s.over, why: s.why,
       departed: s.departed || 0,
+      nextSpot: s.nextSpot || 0,
       gates: s.gates,
     };
   }
@@ -457,6 +507,17 @@ define("./js/logic", function(require, module, exports) {
     return -1;
   }
   function freeSpot(s) { return s.spots.indexOf(-1); }
+  // 多个空位轮流用。只在真正发车时推进，查询「还有没有空位」不能改状态。
+  function takeSpot(s) {
+    const n = s.spots.length;
+    let start = s.nextSpot | 0;
+    if (start < 0 || start >= n) start = 0;
+    for (let k = 0; k < n; k++) {
+      const i = (start + k) % n;
+      if (s.spots[i] < 0) { s.nextSpot = (i + 1) % n; return i; }
+    }
+    return -1;
+  }
   function headColor(s) { return s.qi < s.q.length ? s.q[s.qi] : null; }
   function headSize(s) { return s.qi < s.q.length ? s.gsz[s.qi] : 0; }
   function boardTarget(s) {
@@ -518,7 +579,7 @@ define("./js/logic", function(require, module, exports) {
     if (v.ice > 0) return { ok: false, reason: 'ice', need: v.ice };
     const b = blocker(s, id); if (b >= 0) return { ok: false, reason: 'blocked', blocker: b };
     if (b === -2) return { ok: false, reason: 'gate' };
-    const sp = freeSpot(s); if (sp < 0) return { ok: false, reason: 'full' };
+    const sp = takeSpot(s); if (sp < 0) return { ok: false, reason: 'full' };
     v.where = 'spot'; v.spot = sp; s.spots[sp] = id;
     advanceCycles(s, id);
     const ev = [{ t: 'drive', v: id, spot: sp }];
@@ -916,7 +977,12 @@ const ASSET_LIST = (function () {
     'bg-play', 'ui-start', 'ui-select', 'age-8plus',
     'intro-long', 'intro-group', 'intro-mystery', 'share-illu',
   ];
-  'abcd'.split('').forEach(c => [0, 1, 2].forEach(i => list.push(`pax-${c}-${i}`)));
+  list.push(
+    'pax-a-0', 'pax-a-1', 'pax-a-2',
+    'pax-b-0', 'pax-b-1', 'pax-b-2',
+    'pax-c-0', 'pax-c-1', 'pax-c-2',
+    'pax-d-0', 'pax-d-1', 'pax-d-2',
+  );
   for (let i = 0; i < 14; i++) list.push(`confetti-${i}`);
   return list;
 })();
@@ -1015,7 +1081,9 @@ function createGame(canvas, assets) {
 
   function resize() {
     const info = env.getWindowInfo();
-    const W = info.windowWidth, H = info.windowHeight, dpr = Math.max(1, info.pixelRatio || 2);
+    const W = info.windowWidth, H = info.windowHeight;
+    // 手机 3 倍画布再加阴影模糊，上车和发车会掉帧。画面按 2 倍画就够。
+    const dpr = Math.min(2, Math.max(1, info.pixelRatio || 2));
     canvas.width = Math.max(1, Math.round(W * dpr));
     canvas.height = Math.max(1, Math.round(H * dpr));
     const scale = Math.min(W / C.STAGE_W, H / C.STAGE_H);
@@ -1162,10 +1230,10 @@ function createGame(canvas, assets) {
     const state = L.init(level, nSpots);
     G = {
       idx, level, state, history: [], veh: [], pax: [], spots: [], counters: [],
-      visHead: 0, boardCursor: 0, arriveAt: {}, lastBoardEnd: {}, spotFreeAt: [],
+      visHead: 0, boardCursor: 0, boardNext: {}, arriveAt: {}, lastBoardEnd: {}, spotFreeAt: [],
       busyUntil: 0, chain: 0, lastDepartT: -9, lastDepartChain: -1, combo: 0, maxCombo: 0,
       undoFree: 2, undoUsed: 0, lockUntil: 0, ended: false, tutorial: !!level.tutorial,
-      tempSpot: -1, revived: false, shareUnlocked: 0, lockEls: [], groups: [],
+      tempSpot: -1, revived: false, shareUnlocked: 0, sharedOnce: false, lockEls: [], groups: [],
       road: { dep: [], arr: [] }, fx: [], headMark: { visible: false, wait: false, text: '队首', color: '#b0561c' },
       more: '', handTarget: null, counterLeft: {},
       baseSpots: nSpots, layoutGen: 0, depVis: 0, queueXs: null, queueShown: C.VISIBLE, moreX: 0,
@@ -1199,9 +1267,11 @@ function createGame(canvas, assets) {
       const e = new Ent(27, 54, 'pax');
       e.c = c; e.paxFrame = 0; e.flip = C.PAX_FLIP_IDLE; e.z = 500 - i;
       const p = slotPos(i); e.x = p.x; e.y = p.y; e.visible = i < C.VISIBLE;
+      e.alpha = 1;
       if (i < C.VISIBLE) {
-        const t0 = now() + 0.2 + i * 0.05; e.alpha = 0; e.ox = 60;
-        add(t0, 0.35, u => { e.alpha = Math.min(1, u * 2); e.ox = 60 * (1 - E.outC(u)); });
+        const t0 = now() + 0.2 + i * 0.05;
+        e.ox = 40;
+        add(t0, 0.28, u => { e.ox = 40 * (1 - E.outC(u)); });
       }
       G.pax.push(e);
     });
@@ -1272,34 +1342,72 @@ function createGame(canvas, assets) {
     if (G.ended && !G.state.over) { G.ended = false; hideCards(); G.lockUntil = now() + 0.4; }
   }
 
-  function askShare() {
-    if (!G || G.shareUnlocked >= C.MAX_EXTRA) { toast('本局车位已全部解锁'); return; }
-    ui.modal = 'share'; ui.shareBusy = false; cardAnimT = now();
+  function spotRewardLeft() {
+    return !!(G && G.shareUnlocked < C.MAX_EXTRA && G.lockEls.length);
   }
-  function cancelShare() { ui.modal = null; ui.shareBusy = false; }
+  function rewardLabel(purpose) {
+    return purpose === 'revive' ? '看完复活：临时 +1 车位' : '看完解锁 1 个车位';
+  }
+  function grantReward(purpose) {
+    if (purpose === 'revive') addTempSpot();
+    else unlockSpot();
+  }
+  // 本局还没成功分享过：开车位、复活都可以选分享或广告。分享成功一次之后，这两件事只能看广告。
+  function offerReward(purpose, returnTo) {
+    if (!G) return;
+    if (purpose === 'spot' && !spotRewardLeft()) { toast('本局车位已全部解锁'); return; }
+    if (purpose === 'revive' && G.revived) return;
+    ui.rewardPurpose = purpose;
+    ui.rewardReturn = returnTo || null;
+    if (!G.sharedOnce) {
+      ui.modal = 'share';
+      ui.shareBusy = false;
+      cardAnimT = now();
+      return;
+    }
+    watchAd(rewardLabel(purpose), () => grantReward(purpose));
+  }
+  function closeRewardChoice() {
+    ui.shareBusy = false;
+    if (ui.rewardReturn === 'fail' && ui.fail) ui.modal = 'fail';
+    else ui.modal = null;
+  }
+  function askShare() { offerReward('spot', null); }
+  function cancelShare() { closeRewardChoice(); }
+  function finishShare(ok) {
+    ui.modal = null;
+    ui.shareBusy = false;
+    ui.rewardReturn = null;
+    if (!ok) { toast('分享未完成'); return; }
+    if (G) G.sharedOnce = true;
+    grantReward(ui.rewardPurpose === 'revive' ? 'revive' : 'spot');
+  }
   function confirmShare() {
+    if (!G || G.sharedOnce) { toast('本局已经分享过，请看广告'); return; }
     ui.shareBusy = true;
     const opt = { title: C.SHARE_TITLE, imageUrl: C.SHARE_IMAGE };
     const used = env.shareAppMessage(opt);
     if (used) {
       hideAt = Date.now();
-      sharePending = (ok) => {
-        ui.modal = null; ui.shareBusy = false;
-        if (ok) unlockSpot();
-        else toast('分享未完成');
-      };
+      sharePending = finishShare;
     } else {
-      // 本地预览 / 无分享接口：2 秒占位后解锁（与网页版一致）
       const t = now();
-      at(t + 2, () => { ui.modal = null; ui.shareBusy = false; unlockSpot(); });
+      at(t + 2, () => finishShare(true));
     }
+  }
+  function confirmRewardAd() {
+    const purpose = ui.rewardPurpose === 'revive' ? 'revive' : 'spot';
+    ui.modal = null;
+    ui.shareBusy = false;
+    ui.rewardReturn = null;
+    watchAd(rewardLabel(purpose), () => grantReward(purpose));
   }
 
   function ensureAd() {
     if (videoAd || !C.AD_UNIT_ID) return videoAd;
     videoAd = env.createRewardedVideoAd(C.AD_UNIT_ID);
     if (videoAd && videoAd.onError) {
-      try { videoAd.onError(() => {}); } catch (e) {}
+      try { videoAd.onError(() => { toast('广告暂时无法播放'); }); } catch (e) {}
     }
     return videoAd;
   }
@@ -1312,21 +1420,21 @@ function createGame(canvas, assets) {
         else toast('需要看完广告才能获得奖励');
       };
       try { if (ad.onClose) ad.onClose(onClose); } catch (e) {}
-      const failToPlaceholder = () => {
+      const fail = () => {
         try { if (ad.offClose) ad.offClose(onClose); } catch (e) {}
-        toast('广告暂时无法播放，改用占位');
-        openWatch(label, done);
+        toast('广告暂时无法播放，请稍后再试');
       };
       const show = () => {
         Promise.resolve(ad.show()).catch(() => {
           if (ad.load) return Promise.resolve(ad.load()).then(() => ad.show());
           throw new Error('no load');
-        }).catch(failToPlaceholder);
+        }).catch(fail);
       };
       show();
       return;
     }
-    openWatch(label, done);
+    if (!C.AD_UNIT_ID) { openWatch(label, done); return; }
+    toast('广告还没准备好');
   }
   function openWatch(label, done) {
     ui.modal = 'watch';
@@ -1376,12 +1484,15 @@ function createGame(canvas, assets) {
       if (!animate || !wasVisible) {
         if (!wasVisible && animate) {
           const from = p.x + (queueGap(i) || C.PAX_SP);
-          e.x = from; e.alpha = 0;
+          e.x = from;
+          e.alpha = 1;
           add(tAnim, 0.18, u => {
             if (G.layoutGen !== gen) return;
-            e.alpha = u; e.x = lerp(from, p.x, E.outQ(u));
+            e.x = lerp(from, p.x, E.outQ(u));
+          }, () => {
+            if (G.layoutGen === gen) e.x = p.x;
           });
-        } else { e.x = p.x; e.y = p.y; }
+        } else { e.x = p.x; e.y = p.y; e.alpha = e.gone ? e.alpha : 1; }
         return;
       }
       const sx0 = e.x;
@@ -1526,12 +1637,13 @@ function createGame(canvas, assets) {
   }
   function drivePath(v, spot) {
     const cpos = cellCenter(v), sx = spotX(spot); const pts = [{ x: cpos.x, y: cpos.y }];
-    if (v.dir === 'U') { if (Math.abs(cpos.x - sx) > 2) { pts.push({ x: cpos.x, y: C.ROAD_Y }, { x: sx, y: C.ROAD_Y }); } }
-    else if (v.dir === 'L') pts.push({ x: C.LANE_L, y: cpos.y }, { x: C.LANE_L, y: C.ROAD_Y }, { x: sx, y: C.ROAD_Y });
-    else if (v.dir === 'R') pts.push({ x: C.LANE_R, y: cpos.y }, { x: C.LANE_R, y: C.ROAD_Y }, { x: sx, y: C.ROAD_Y });
+    // 进站只走下方横道，再开进车位。离站不走这条。
+    if (v.dir === 'U') { if (Math.abs(cpos.x - sx) > 2) { pts.push({ x: cpos.x, y: C.IN_Y }, { x: sx, y: C.IN_Y }); } }
+    else if (v.dir === 'L') pts.push({ x: C.LANE_L, y: cpos.y }, { x: C.LANE_L, y: C.IN_Y }, { x: sx, y: C.IN_Y });
+    else if (v.dir === 'R') pts.push({ x: C.LANE_R, y: cpos.y }, { x: C.LANE_R, y: C.IN_Y }, { x: sx, y: C.IN_Y });
     else {
       const side = cpos.x < 195 ? C.LANE_L : C.LANE_R;
-      pts.push({ x: cpos.x, y: C.LANE_B }, { x: side, y: C.LANE_B }, { x: side, y: C.ROAD_Y }, { x: sx, y: C.ROAD_Y });
+      pts.push({ x: cpos.x, y: C.LANE_B }, { x: side, y: C.LANE_B }, { x: side, y: C.IN_Y }, { x: sx, y: C.IN_Y });
     }
     pts.push({ x: sx, y: C.SPOT_CY });
     return buildPath(pts, 18);
@@ -1539,36 +1651,36 @@ function createGame(canvas, assets) {
   function scheduleDrive(id, spot, t) {
     const e = G.veh[id], v = G.state.veh[id];
     const P = drivePath(v, spot);
-    const dj = Math.max(0, P.total - (C.ROAD_Y - C.SPOT_CY) - 14);
+    const dj = Math.max(0, P.total - (C.IN_Y - C.SPOT_CY) - 14);
     const T1 = 0.12 + dj / 1300, T2 = 0.26;
-    let t1, t2;
-    for (let k = 0; k < 12; k++) {
-      t1 = t + 0.09; t2 = Math.max(t1 + T1, G.spotFreeAt[spot] + 0.03);
-      const ra = t1 + T1 * 0.55, rb = t2 + T2; let hit = null;
-      for (const [a, b] of G.road.dep) if (ra < b && rb > a) { hit = b; break; }
-      if (hit == null) { G.road.arr.push([ra, rb]); break; }
-      t += hit - ra + 0.02;
-    }
+    // 一点就开出车场，和正在上车、正在离站的车同时动。
+    // 目标车位空着就直接开进去；只有车位还被占着时，才在进位前等它空出来。
+    const t1 = t + 0.09;
+    const roadB = t1 + T1;
+    const t2 = Math.max(roadB, (G.spotFreeAt[spot] || 0) + 0.03);
     const arrive = t2 + T2;
     G.arriveAt[id] = arrive + 0.04; G.lastBoardEnd[id] = arrive;
     G.spotFreeAt[spot] = 1e9;
     e.glow = false;
     if (t > now() + 0.05) G.lockUntil = Math.max(G.lockUntil, now() + 0.05);
-    add(t, 0.09, u => { e.idle = false; e.sx = 1 + 0.08 * u; e.sy = 1 - 0.12 * u; e.z = 200; });
+    add(t, 0.09, u => { e.idle = false; e.sx = 1 + 0.06 * u; e.sy = 1 - 0.08 * u; e.z = 200; });
     add(t1, T1, u => {
-      const d = dj * (u < 0.35 ? E.inQ(u / 0.35) * 0.25 : 0.25 + 0.75 * (u - 0.35) / 0.65);
-      const p = pathAt(P, d); e.x = p.x; e.y = p.y; e.rot = angTo(e.rot, p.rot);
-      const st = Math.sin(u * Math.PI);
-      e.sx = lerp(1.08, 1, Math.min(1, u * 4)) - 0.03 * st;
-      e.sy = lerp(0.88, 1, Math.min(1, u * 4)) + 0.07 * st;
+      const p = pathAt(P, dj * u);
+      e.x = p.x; e.y = p.y; e.rot = p.rot;
+      e.sx = 1; e.sy = 1;
     });
+    if (t2 - roadB > 0.02) {
+      add(roadB, t2 - roadB, () => {
+        const p = pathAt(P, dj); e.x = p.x; e.y = p.y;
+      });
+    }
     const ps1 = v.len === 3 ? 0.84 : 1;
     add(t2, T2, u => {
       const d = dj + (P.total - dj) * E.outC(u);
-      const p = pathAt(P, d); e.x = p.x; e.y = p.y; e.rot = angTo(e.rot, p.rot);
-      e.sy = 1 + 0.04 * (1 - u); e.ps = lerp(1, ps1, u);
+      const p = pathAt(P, d); e.x = p.x; e.y = p.y; e.rot = p.rot * (1 - u);
+      e.sy = 1 + 0.03 * (1 - u); e.ps = lerp(1, ps1, u);
     }, () => { e.rot = 0; e.parked = true; e.z = 60; });
-    add(arrive, 0.18, u => { const k = Math.sin(u * Math.PI); e.sy = 1 - 0.06 * k; e.oy = -2 * k; }, () => { e.sy = 1; e.oy = 0; e.idle = true; });
+    add(arrive, 0.16, u => { const k = Math.sin(u * Math.PI); e.sy = 1 - 0.04 * k; e.oy = -1.5 * k; }, () => { e.sy = 1; e.oy = 0; e.idle = true; });
     at(arrive, () => setCounter(spot, v.cap, v.c, false));
     G.counterLeft[id] = v.cap;
     G.busyUntil = Math.max(G.busyUntil, arrive + 0.2);
@@ -1582,9 +1694,13 @@ function createGame(canvas, assets) {
   }
   function scheduleBoard(id, paxIdx, left) {
     const e = G.veh[id], v = G.state.veh[id], P = G.pax[paxIdx];
-    const tb = Math.max(G.boardCursor, G.arriveAt[id]); G.boardCursor = tb + 0.11;
+    if (!G.boardNext) G.boardNext = {};
+    const STEP = 0.18, WALK = 0.12, HOP = 0.06;
+    const tb = Math.max(G.boardNext[id] || 0, G.arriveAt[id] || 0);
+    // 同一辆车下一位等这一位走完再出发。不同车的上车、离站互不等待。
+    G.boardNext[id] = tb + STEP;
+    G.boardCursor = Math.max(G.boardCursor, tb + STEP);
     const sx = spotX(v.spot);
-    const WALK = 0.3, HOP = 0.12;
     const door = { x: sx + 17, y: C.SPOT_Y + 22 };
     at(tb, () => {
       G.visHead = paxIdx + 1; P.walking = true; P.idle = false; P.visible = true; P.z = 900;
@@ -1592,8 +1708,8 @@ function createGame(canvas, assets) {
       const x0 = P.x, y0 = P.y; P.flip = door.x >= x0 ? 1 : -1;
       add(tb, WALK, u => {
         const k = E.inOutQ(u); P.x = lerp(x0, door.x, k); P.y = lerp(y0, door.y, k);
-        const step = Math.floor(u * WALK / 0.075); P.paxFrame = 1 + (step % 2);
-        P.oy = -Math.abs(Math.sin(u * Math.PI * 4)) * 3;
+        P.paxFrame = 1 + (Math.floor(u * 4) % 2);
+        P.oy = -Math.abs(Math.sin(u * Math.PI * 2)) * 5;
       });
       add(tb + WALK, HOP, u => {
         P.x = lerp(door.x, sx, u); P.y = lerp(door.y, C.SPOT_Y + 52, u);
@@ -1612,13 +1728,8 @@ function createGame(canvas, assets) {
   }
   function scheduleDepart(id, spot, chain) {
     const e = G.veh[id];
-    let td = G.lastBoardEnd[id] + 0.1;
-    for (let k = 0; k < 12; k++) {
-      const a = td + 0.26, b = td + 0.26 + 0.2 + 0.42; let hit = null;
-      for (const [x, y] of G.road.arr) if (a < y && b > x) { hit = y; break; }
-      if (hit == null) { G.road.dep.push([a, b]); break; }
-      td = hit - 0.26 + 0.02;
-    }
+    // 满员就离站，不让路上的另一辆车把发车卡住。
+    const td = G.lastBoardEnd[id] + 0.1;
     if (chain === G.lastDepartChain || td - G.lastDepartT <= C.COMBO_WINDOW) G.combo++; else G.combo = 1;
     G.lastDepartT = td; G.lastDepartChain = chain; G.maxCombo = Math.max(G.maxCombo, G.combo);
     const combo = G.combo, sx = spotX(spot);
@@ -1627,16 +1738,22 @@ function createGame(canvas, assets) {
     const t1 = td + 0.26, T1 = 0.2;
     at(t1, () => { if (G.counters[spot]) G.counters[spot].opacity = 0; e.z = 210; });
     const ps0 = e.len === 3 ? 0.84 : 1;
+    // 离站：先开到车位前沿，再向右驶出。不回到下方进站道。
     add(t1, T1, u => {
-      const k = E.inOutQ(u); e.y = lerp(C.SPOT_CY, C.ROAD_Y, k); e.x = sx + 6 * k; e.rot = lerp(0, 35, k);
+      const k = E.inOutQ(u);
+      e.y = lerp(C.SPOT_CY, C.OUT_Y, k);
+      e.x = sx;
+      e.rot = lerp(0, -8, k);
       e.sx = 1; e.sy = 1; e.ps = lerp(ps0, 1, u);
     });
-    const t2 = t1 + T1, T2 = 0.42; const x0 = sx + 6;
+    const t2 = t1 + T1, T2 = 0.42;
     add(t2, T2, u => {
-      const k = E.inQ(u); e.x = lerp(x0, 450, k); e.y = C.ROAD_Y;
-      e.rot = lerp(35, 90, Math.min(1, u * 3));
-      e.sy = 1 + 0.16 * Math.min(1, u * 2);
-      e.sx = 1 - 0.05 * Math.min(1, u * 2);
+      const k = E.inQ(u);
+      e.x = lerp(sx, 450, k);
+      e.y = C.OUT_Y;
+      e.rot = lerp(-8, 90, Math.min(1, u * 2.2));
+      e.sy = 1 + 0.08 * Math.min(1, u * 2);
+      e.sx = 1;
     }, () => { e.visible = false; });
     G.spotFreeAt[spot] = t1 + T1;
     at(t1 + T1, () => { const d = G.spots[spot]; if (d) d.flashT = now(); });
@@ -1725,7 +1842,7 @@ function createGame(canvas, assets) {
       const last = G.idx + 1 >= LEVELS.length;
       ui.win = {
         stars,
-        stat: `最高连发 ×${Math.max(1, G.maxCombo)} · 撤销 ${G.undoUsed} 次${G.revived ? ' · 复活 1 次' : ''}${G.shareUnlocked ? ' · 分享加车位' : ''}`,
+        stat: `最高连发 ×${Math.max(1, G.maxCombo)} · 撤销 ${G.undoUsed} 次${G.revived ? ' · 复活 1 次' : ''}${G.shareUnlocked ? ' · 加过车位' : ''}`,
         hint: '三星：不撤销、不复活、不分享加车位，且连发达到 4',
         last,
         nextLabel: last ? '敬请期待' : '下一关',
@@ -1758,7 +1875,11 @@ function createGame(canvas, assets) {
       const canShare = s.why === 'full' && G.shareUnlocked < C.MAX_EXTRA && L.movable(s).length > 0;
       ui.modal = 'fail';
       cardAnimT = now();
-      ui.fail = { mainPrefix, colorName: C.CNAME[c], color: C.CCOL[c], mainSuffix, sub, canRevive, canShare, short: !canRevive && !canShare };
+      ui.fail = {
+        mainPrefix, colorName: C.CNAME[c], color: C.CCOL[c], mainSuffix, sub,
+        canRevive, canShare, sharedOnce: !!G.sharedOnce,
+        short: !canRevive && !canShare,
+      };
     });
   }
 
@@ -1775,7 +1896,7 @@ function createGame(canvas, assets) {
     prev.over = null; L.status(prev); G.state = prev; G.undoUsed++; G.ended = false;
     G.road = { dep: [], arr: [] };
     const t = now(), Dur = 0.4; G.lockUntil = t + Dur;
-    G.boardCursor = 0; G.arriveAt = {}; G.lastBoardEnd = {};
+    G.boardCursor = 0; G.boardNext = {}; G.arriveAt = {}; G.lastBoardEnd = {};
     G.spotFreeAt = G.spotFreeAt.map(() => 0); G.busyUntil = 0; G.combo = 0; G.lastDepartT = -9;
     G.fx = G.fx.filter(f => !f.dead);
     rewinding = true;
@@ -1802,7 +1923,7 @@ function createGame(canvas, assets) {
       }
       const ps0 = e.ps, ps1 = (v.where === 'spot' && v.len === 3) ? 0.84 : 1;
       add(t, Dur, u => { e.ps = lerp(ps0, ps1, u); });
-      if (!e.visible) { e.visible = true; e.x = 430; e.y = C.ROAD_Y; e.rot = 90; e.alpha = 1; }
+      if (!e.visible) { e.visible = true; e.x = 430; e.y = C.OUT_Y; e.rot = 90; e.alpha = 1; }
       const x0 = e.x, y0 = e.y, r0 = e.rot, r1 = angTo(r0, tr);
       e.idle = false;
       add(t, Dur, u => {
@@ -2008,6 +2129,12 @@ function createGame(canvas, assets) {
       D.fillText(ctx, ln, 195, y + 28 + ageBadgeH(AGE_BADGE_W) + 86 + i * 36, { size: 16, weight: '700', color: '#6b3f1d' });
     });
     drawBtnImage('btn-primary', 70, y + h - 108, 250, 80, '进入游戏', 'primary', 'btn-health-enter', 24);
+    if (!isCapture()) {
+      D.fillText(ctx, String(C.VERSION).replace(/^DUIHAO-WX-/, ''), 195, 820, {
+        size: 12, weight: '700', color: '#fff',
+        shadows: [{ x: 0, y: 1, color: 'rgba(0,0,0,.6)' }],
+      });
+    }
   }
 
   function drawStart(t) {
@@ -2034,7 +2161,7 @@ function createGame(canvas, assets) {
     if (!isCapture()) {
       drawBtnImage('btn-secondary', 95, 718, 200, 72, '游戏圈', 'secondary', 'btn-club', 20);
     }
-    D.fillText(ctx, '微信版 · 共 ' + LEVELS.length + ' 关', 195, 822, {
+    D.fillText(ctx, '微信版 ' + String(C.VERSION).replace(/^DUIHAO-WX-/, '') + ' · 共 ' + LEVELS.length + ' 关', 195, 822, {
       size: 12, weight: '700', color: '#fff',
       shadows: [{ x: 0, y: 1, color: 'rgba(0,0,0,.6)' }],
     });
@@ -2129,24 +2256,23 @@ function createGame(canvas, assets) {
     ctx.translate(e.x + pose.ox + fieldOx, e.y + pose.oy + fieldOy);
     ctx.rotate(e.rot * Math.PI / 180);
     ctx.scale(pose.sx, pose.sy);
-    // shadow / glow / red
+    // 用纯色椭圆当地影。shadowBlur 在手机上会让上车和发车掉帧。
     const red = e.redUntil > t;
+    ctx.save();
+    ctx.scale(1, 0.32);
+    ctx.beginPath();
+    ctx.ellipse(0, e.h * 0.95, e.w * 0.34, e.h * 0.22, 0, 0, Math.PI * 2);
     if (e.glow) {
       const g = 0.5 + 0.5 * Math.sin(t * (Math.PI * 2 / 1.1));
-      ctx.shadowColor = 'rgba(255, 207, 58, ' + (0.7 + 0.3 * g) + ')';
-      ctx.shadowBlur = 8 + 10 * g;
-      ctx.shadowOffsetY = 0;
+      ctx.fillStyle = 'rgba(255, 207, 58, ' + (0.35 + 0.4 * g) + ')';
     } else if (red) {
-      ctx.shadowColor = 'rgba(255, 32, 32, 0.95)';
-      ctx.shadowBlur = 10;
-      ctx.shadowOffsetY = 0;
+      ctx.fillStyle = 'rgba(255, 32, 32, 0.45)';
     } else {
-      ctx.shadowColor = 'rgba(40,20,5,0.45)';
-      ctx.shadowBlur = e.lift > 1.02 ? 8 : 3;
-      ctx.shadowOffsetY = e.lift > 1.02 ? 8 : 3;
+      ctx.fillStyle = 'rgba(40, 20, 5, 0.28)';
     }
+    ctx.fill();
+    ctx.restore();
     if (img) ctx.drawImage(img, -e.w / 2, -e.h / 2, e.w, e.h);
-    ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
     const vst = G && G.state && G.state.veh[e.id];
     const frozen = vst && !e.block && (vst.ice > 0 || (e.thawUntil && t < e.thawUntil));
     if (frozen) {
@@ -2246,24 +2372,23 @@ function createGame(canvas, assets) {
   function drawPax(e, t) {
     if (!e.visible || e.alpha <= 0) return;
     const pose = e.pose(t);
-    const key = `pax-${e.c.toLowerCase()}-${e.paxFrame || 0}`;
-    const img = im(key);
+    const c = String(e.c || '').toLowerCase();
+    const frame = e.paxFrame || 0;
+    const img = im(`pax-${c}-${frame}`) || im(`pax-${c}-0`);
+    if (!img) return;
     ctx.save();
+    ctx.globalCompositeOperation = 'source-over';
     ctx.globalAlpha = e.alpha;
     ctx.translate(e.x + pose.ox + fieldOx, e.y + pose.oy + fieldOy);
-    ctx.scale(pose.sx * e.flip, pose.sy);
-    ctx.shadowColor = 'rgba(40,20,5,0.35)';
-    ctx.shadowBlur = 2; ctx.shadowOffsetY = 2;
-    if (img) ctx.drawImage(img, -e.w / 2, -e.h, e.w, e.h);
+    ctx.scale((pose.sx || 1) * (e.flip || 1), pose.sy || 1);
+    ctx.drawImage(img, -e.w / 2, -e.h, e.w, e.h);
     ctx.restore();
   }
 
   function drawPlay(t) {
     ctx.save();
     ctx.translate(fieldOx, fieldOy);
-    if (rewinding) {
-      try { ctx.filter = 'sepia(0.35) saturate(1.15) brightness(1.04)'; } catch (e) {}
-    }
+    if (rewinding) ctx.globalAlpha = 0.92;
     // background
     const bg = im('bg-play');
     if (bg) ctx.drawImage(bg, 0, 0, C.STAGE_W, C.STAGE_H);
@@ -2302,18 +2427,16 @@ function createGame(canvas, assets) {
       ctx.translate(cx, cy);
       ctx.scale(d.scale || 1, d.scale || 1);
       ctx.globalAlpha = d.opacity == null ? 1 : d.opacity;
-      // flash / warn
+      if (pic) ctx.drawImage(pic, -d.w / 2, -d.h / 2, d.w, d.h);
       if (d.flashT && t - d.flashT < 0.5) {
         const u = (t - d.flashT) / 0.5;
-        ctx.shadowColor = 'rgba(255,243,160,' + (1 - u) + ')';
-        ctx.shadowBlur = 16 * (1 - u);
+        ctx.fillStyle = 'rgba(255,243,160,' + (0.45 * (1 - u)) + ')';
+        ctx.fillRect(-d.w / 2, -d.h / 2, d.w, d.h);
       } else if (d.warn) {
         const g = 0.5 + 0.5 * Math.sin(t * (Math.PI * 2 / 0.8));
-        ctx.shadowColor = 'rgba(255,30,30,' + (0.5 + 0.5 * g) + ')';
-        ctx.shadowBlur = 4 + 10 * g;
+        ctx.fillStyle = 'rgba(255,60,40,' + (0.18 + 0.22 * g) + ')';
+        ctx.fillRect(-d.w / 2, -d.h / 2, d.w, d.h);
       }
-      if (pic) ctx.drawImage(pic, -d.w / 2, -d.h / 2, d.w, d.h);
-      ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0;
       if (d.kind === 'temp') {
         D.fillText(ctx, '临时', 0, -d.h / 2 + 14, {
           size: 11, color: '#fff', shadows: [{ x: 0, y: 1, color: 'rgba(120,50,0,.9)' }],
@@ -2323,7 +2446,7 @@ function createGame(canvas, assets) {
         const bob = Math.sin(t * (Math.PI * 2 / 1.6)) * 3;
         const sh = im('share');
         if (sh) ctx.drawImage(sh, -14, d.h / 2 - 46 + bob, 28, 28);
-        D.fillText(ctx, '分享解锁', 0, d.h / 2 - 14 + bob, {
+        D.fillText(ctx, (G && G.sharedOnce) ? '广告解锁' : '分享解锁', 0, d.h / 2 - 14 + bob, {
           size: 11, color: '#fff2c4', shadows: [{ x: 0, y: 1, color: 'rgba(0,0,0,.8)' }],
         });
         ctx.restore();
@@ -2446,7 +2569,6 @@ function createGame(canvas, assets) {
       }
     });
 
-    try { ctx.filter = 'none'; } catch (e) {}
     ctx.restore();
 
     // HUD (not shaken)
@@ -2613,7 +2735,7 @@ function createGame(canvas, assets) {
     ctx.translate(-195, 0);
 
     if (ui.modal === 'win' && ui.win) {
-      const top = 210, h = 360, x = 22, w = 346;
+      const top = 180, h = 450, x = 22, w = 346;
       drawPanel(x, top, w, h);
       D.fillText(ctx, '过关！', 195, top + 50, {
         size: 38, color: '#f07a22', letterSpacing: 4,
@@ -2636,6 +2758,7 @@ function createGame(canvas, assets) {
       if (ui.win.hint) {
         D.wrapText(ctx, ui.win.hint, 195, top + 182, 300, 18, { size: 13, weight: '700', color: '#8a5a32', vcenter: false });
       }
+      drawBtnImage('btn-secondary', 95, top + 248, 200, 52, '推荐这款游戏', 'secondary', 'win-recommend', 16);
       const bw = 140, bh = 58, by = top + h - 78;
       drawBtnImage('btn-primary', 195 - 10 - bw, by, bw, bh, ui.win.nextLabel, 'primary', 'win-next', 20);
       drawBtnImage('btn-secondary', 195 + 10, by, bw, bh, '回选关', 'secondary', 'win-select', 17);
@@ -2681,8 +2804,13 @@ function createGame(canvas, assets) {
         return y + 88;
       }
       let yb = top + 160;
-      if (ui.fail.canRevive) yb = drawFailAction('fail-revive', yb, '看广告复活', '临时 +1 车位，接着玩');
-      if (ui.fail.canShare) yb = drawFailAction('fail-share', yb, '分享好友', '本局解锁 1 个车位');
+      const shared = !!ui.fail.sharedOnce;
+      if (ui.fail.canRevive) {
+        yb = drawFailAction('fail-revive', yb, shared ? '看广告复活' : '分享好友复活', shared ? '临时 +1 车位，接着玩' : '本局第一次可分享，也可看广告');
+      }
+      if (ui.fail.canShare) {
+        yb = drawFailAction('fail-share', yb, shared ? '看广告开车位' : '分享好友', shared ? '本局再开 1 个车位' : '本局解锁 1 个车位');
+      }
       const bw = 100, bh = 52;
       const by = top + h - 34 - bh + 8;
       const gap = 10, totalB = bw * 3 + gap * 2, sx = 195 - totalB / 2;
@@ -2721,7 +2849,7 @@ function createGame(canvas, assets) {
     }
 
     if (ui.modal === 'share') {
-      const top = 150, h = 480, x = 22, w = 346;
+      const top = 120, h = 600, x = 22, w = 346;
       drawPanel(x, top, w, h);
       const si = im('share-illu');
       if (si) {
@@ -2731,19 +2859,20 @@ function createGame(canvas, assets) {
         ctx.drawImage(si, 65, top + 36, 260, 195);
         ctx.restore();
       }
-      D.fillText(ctx, '分享给好友', 195, top + 255, {
+      D.fillText(ctx, ui.rewardPurpose === 'revive' ? '复活这一局' : '再开一个车位', 195, top + 248, {
         size: 24, color: '#f07a22',
         shadows: [{ x: 0, y: 2, color: '#fff3dc' }, { x: 0, y: 3, color: '#b65a1e' }],
       });
-      D.wrapText(ctx, '每分享 1 次，本局多 1 个车位（每局最多 2 个）', 195, top + 285, 300, 22, { size: 15, weight: '700', color: '#6b3f1d' });
+      D.wrapText(ctx, '本局第一次可以分享给好友。分享成功后，再复活或开车位只能看广告。只在这一局有效。', 195, top + 278, 300, 22, { size: 15, weight: '700', color: '#6b3f1d' });
       if (ui.shareBusy) {
         const bob = Math.sin(t * (Math.PI * 2 / 0.6)) * 3;
         const sh = im('share');
         if (sh) ctx.drawImage(sh, 100, top + 350 + bob, 30, 30);
         D.fillText(ctx, '正在分享给好友…', 230, top + 365 + bob, { size: 16, color: '#2f8a2f' });
       } else {
-        drawBtnImage('btn-primary', 50, top + h - 100, 140, 58, '分享', 'primary', 'share-ok', 20);
-        drawBtnImage('btn-secondary', 200, top + h - 100, 140, 58, '取消', 'secondary', 'share-cancel', 17);
+        drawBtnImage('btn-primary', 70, top + 360, 250, 58, '分享好友', 'primary', 'share-ok', 20);
+        drawBtnImage('btn-secondary', 70, top + 428, 250, 58, '看广告', 'secondary', 'share-ad', 20);
+        drawBtnImage('btn-secondary', 120, top + 500, 150, 48, '取消', 'secondary', 'share-cancel', 16);
       }
     }
     ctx.restore();
@@ -2770,9 +2899,8 @@ function createGame(canvas, assets) {
     const bg = im('bg-play');
     if (bg) {
       ctx.save();
-      try { ctx.filter = 'blur(18px) brightness(0.7)'; } catch (e) {}
+      ctx.globalAlpha = 0.45;
       D.cover(ctx, bg, -20, -20, W + 40, H + 40);
-      try { ctx.filter = 'none'; } catch (e) {}
       ctx.restore();
     }
     ctx.save();
@@ -2804,6 +2932,15 @@ function createGame(canvas, assets) {
   function goHealth() { screen = 'health'; }
   function goStart() { screen = 'start'; }
 
+  function openRecommend() {
+    env.openRecommend(C.RECOMMEND_OPENLINK).catch((err) => {
+      const code = err && (err.errCode != null ? err.errCode : err.code);
+      if (code === -7) return;
+      if (code === -3) toast('请在微信里推荐');
+      else if (code === -1) toast('推荐组件未配置');
+      else toast('推荐暂时打不开');
+    });
+  }
   function openClub() {
     env.openGameClub(C.GAME_CLUB_OPENLINK).catch((err) => {
       const code = err && (err.errCode != null ? err.errCode : err.code);
@@ -2827,7 +2964,7 @@ function createGame(canvas, assets) {
     let c = null;
     if (typeof document !== 'undefined' && document.createElement) c = document.createElement('canvas');
     else if (typeof wx !== 'undefined' && typeof wx.createCanvas === 'function') c = wx.createCanvas();
-    if (!c) throw new Error('无法创建离屏 Canvas');
+    if (!c || c === canvas) throw new Error('无法创建离屏 Canvas');
     c.width = w; c.height = h;
     return c;
   }
@@ -2889,11 +3026,13 @@ function createGame(canvas, assets) {
       if (G.idx + 1 >= LEVELS.length) { toast('更多关卡敬请期待'); return; }
       const n = G.idx + 1; fadeSwap(() => startLevel(n)); return;
     }
+    if (id === 'win-recommend') { openRecommend(); return; }
     if (id === 'win-select' || id === 'fail-select') { hideCards(); cancelAll(); G = null; goSelect(); return; }
-    if (id === 'fail-revive') { if (!G || G.revived) return; watchAd('看完复活：临时 +1 车位', () => { addTempSpot(); }); return; }
-    if (id === 'fail-share') { askShare(); return; }
+    if (id === 'fail-revive') { if (!G || G.revived) return; offerReward('revive', 'fail'); return; }
+    if (id === 'fail-share') { offerReward('spot', 'fail'); return; }
     if (id === 'intro-ok') { closeIntro(); return; }
     if (id === 'share-ok') { confirmShare(); return; }
+    if (id === 'share-ad') { confirmRewardAd(); return; }
     if (id === 'share-cancel') { cancelShare(); return; }
     if (id && id.indexOf('lock-') === 0) {
       if (!G || (G.ended && G.state.over === 'win')) return;
@@ -3090,29 +3229,39 @@ function paintLoading(done, total, err) {
   ctx.fillText(Math.round(p * 100) + '%', W / 2, y + 24);
 }
 
+function loadOne(name, left) {
+  return env.loadImage(assetSrc(name)).catch((e) => {
+    if (left <= 0) throw e;
+    return loadOne(name, left - 1);
+  });
+}
+
 function loadAll() {
   const assets = {};
+  const names = ASSET_LIST.filter((n) => n.indexOf('pax-') === 0)
+    .concat(ASSET_LIST.filter((n) => n.indexOf('pax-') !== 0));
+  const total = names.length;
   let done = 0;
-  const total = ASSET_LIST.length;
+  let failed = 0;
   paintLoading(0, total);
-  return new Promise((resolve, reject) => {
-    let failed = 0;
-    const next = () => {
+  const queue = names.slice();
+  function worker() {
+    if (!queue.length) return Promise.resolve();
+    const name = queue.shift();
+    return loadOne(name, 2).then((img) => {
+      assets[name] = img;
+    }).catch((e) => {
+      failed++;
+      console.warn(e && e.message ? e.message : e);
+    }).then(() => {
       done++;
       paintLoading(done, total, failed ? (failed + ' 张图未加载') : null);
-      if (done >= total) resolve(assets);
-    };
-    ASSET_LIST.forEach((name) => {
-      env.loadImage(assetSrc(name)).then((img) => {
-        assets[name] = img;
-        next();
-      }).catch((e) => {
-        failed++;
-        console.warn(e && e.message ? e.message : e);
-        next();
-      });
+      return worker();
     });
-  });
+  }
+  const lanes = [];
+  for (let i = 0; i < 4; i++) lanes.push(worker());
+  return Promise.all(lanes).then(() => assets);
 }
 
 loadAll().then((assets) => {

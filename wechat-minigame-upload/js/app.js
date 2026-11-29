@@ -219,7 +219,7 @@ function createGame(canvas, assets) {
     const state = L.init(level, L.BASE_SPOTS);
     G = {
       idx, level, state, history: [], veh: [], pax: [], spots: [], counters: [],
-      visHead: 0, boardCursor: 0, arriveAt: {}, lastBoardEnd: {}, spotFreeAt: [],
+      visHead: 0, boardCursor: 0, boardNext: {}, arriveAt: {}, lastBoardEnd: {}, spotFreeAt: [],
       busyUntil: 0, chain: 0, lastDepartT: -9, lastDepartChain: -1, combo: 0, maxCombo: 0,
       undoFree: 2, undoUsed: 0, lockUntil: 0, ended: false, tutorial: !!level.tutorial,
       tempSpot: -1, revived: false, shareUnlocked: 0, lockEls: [], groups: [],
@@ -567,11 +567,18 @@ function createGame(canvas, assets) {
     const T1 = 0.12 + dj / 1300, T2 = 0.26;
     let t1, t2;
     for (let k = 0; k < 12; k++) {
-      t1 = t + 0.09; t2 = Math.max(t1 + T1, G.spotFreeAt[spot] + 0.03);
-      const ra = t1 + T1 * 0.55, rb = t2 + T2; let hit = null;
-      for (const [a, b] of G.road.dep) if (ra < b && rb > a) { hit = b; break; }
-      if (hit == null) { G.road.arr.push([ra, rb]); break; }
-      t += hit - ra + 0.02;
+      t1 = t + 0.09;
+      // 只和「正在路上」的离站车避让。等车位的时间不算冲突，上一辆还在上人时下一辆就能开出车场。
+      const roadA = t1 + T1 * 0.35, roadB = t1 + T1;
+      t2 = Math.max(t1 + T1, G.spotFreeAt[spot] + 0.03);
+      let hit = null;
+      for (const [a, b] of G.road.dep) if (roadA < b && roadB > a) { hit = b; break; }
+      if (hit == null) {
+        G.road.arr.push([roadA, roadB]);
+        if (t2 + T2 > roadB + 0.02) G.road.arr.push([roadB, t2 + T2]);
+        break;
+      }
+      t += hit - roadA + 0.02;
     }
     const arrive = t2 + T2;
     G.arriveAt[id] = arrive + 0.04; G.lastBoardEnd[id] = arrive;
@@ -606,7 +613,10 @@ function createGame(canvas, assets) {
   }
   function scheduleBoard(id, paxIdx, left) {
     const e = G.veh[id], v = G.state.veh[id], P = G.pax[paxIdx];
-    const tb = Math.max(G.boardCursor, G.arriveAt[id]); G.boardCursor = tb + 0.11;
+    if (!G.boardNext) G.boardNext = {};
+    const tb = Math.max(G.boardNext[id] || 0, G.arriveAt[id] || 0);
+    G.boardNext[id] = tb + 0.11;
+    G.boardCursor = Math.max(G.boardCursor, tb + 0.11);
     const sx = spotX(v.spot);
     const WALK = 0.3, HOP = 0.12;
     const door = { x: sx + 17, y: C.SPOT_Y + 22 };
@@ -749,7 +759,7 @@ function createGame(canvas, assets) {
     prev.over = null; L.status(prev); G.state = prev; G.undoUsed++; G.ended = false;
     G.road = { dep: [], arr: [] };
     const t = now(), Dur = 0.4; G.lockUntil = t + Dur;
-    G.boardCursor = 0; G.arriveAt = {}; G.lastBoardEnd = {};
+    G.boardCursor = 0; G.boardNext = {}; G.arriveAt = {}; G.lastBoardEnd = {};
     G.spotFreeAt = G.spotFreeAt.map(() => 0); G.busyUntil = 0; G.combo = 0; G.lastDepartT = -9;
     G.fx = G.fx.filter(f => !f.dead);
     rewinding = true;

@@ -16,6 +16,8 @@ const AKEY = {
 const ASSET_LIST = (function () {
   const list = [
     'bus-a', 'bus-b', 'bus-c', 'bus-d', 'lbus-a', 'lbus-b', 'lbus-c', 'lbus-d',
+    'bus-a-ice', 'bus-b-ice', 'bus-c-ice', 'bus-d-ice',
+    'lbus-a-ice', 'lbus-b-ice', 'lbus-c-ice', 'lbus-d-ice', 'mystery-ice',
     'mystery', 'burst', 'unlock', 'share', 'group-badge', 'arrow', 'hand',
     'badge', 'pill', 'panel', 'panel-card',
     'btn-primary', 'btn-secondary', 'btn-undo', 'btn-retry',
@@ -24,14 +26,96 @@ const ASSET_LIST = (function () {
     'bg-play', 'ui-start', 'ui-select', 'age-8plus',
     'intro-long', 'intro-group', 'intro-mystery', 'share-illu',
   ];
-  'abcd'.split('').forEach(c => [0, 1, 2].forEach(i => list.push(`pax-${c}-${i}`)));
+  list.push(
+    'pax-a-0', 'pax-a-1', 'pax-a-2',
+    'pax-b-0', 'pax-b-1', 'pax-b-2',
+    'pax-c-0', 'pax-c-1', 'pax-c-2',
+    'pax-d-0', 'pax-d-1', 'pax-d-2',
+  );
   for (let i = 0; i < 14; i++) list.push(`confetti-${i}`);
   return list;
 })();
 
+// 完整路径写成字面量。动态拼出来的文件名，上传时会被当成无用文件丢掉，真机上乘客图就加载不到。
+const ASSET_SRC = {
+  'age-8plus': 'assets/age-8plus.png',
+  'arrow': 'assets/arrow.png',
+  'badge': 'assets/badge.png',
+  'bg-play': 'assets/bg-play.jpg',
+  'btn-primary': 'assets/btn-primary.png',
+  'btn-retry': 'assets/btn-retry.png',
+  'btn-secondary': 'assets/btn-secondary.png',
+  'btn-undo': 'assets/btn-undo.png',
+  'burst': 'assets/burst.png',
+  'bus-a': 'assets/bus-a.png',
+  'bus-a-ice': 'assets/bus-a-ice.png',
+  'bus-b': 'assets/bus-b.png',
+  'bus-b-ice': 'assets/bus-b-ice.png',
+  'bus-c': 'assets/bus-c.png',
+  'bus-c-ice': 'assets/bus-c-ice.png',
+  'bus-d': 'assets/bus-d.png',
+  'bus-d-ice': 'assets/bus-d-ice.png',
+  'confetti-0': 'assets/confetti-0.png',
+  'confetti-1': 'assets/confetti-1.png',
+  'confetti-2': 'assets/confetti-2.png',
+  'confetti-3': 'assets/confetti-3.png',
+  'confetti-4': 'assets/confetti-4.png',
+  'confetti-5': 'assets/confetti-5.png',
+  'confetti-6': 'assets/confetti-6.png',
+  'confetti-7': 'assets/confetti-7.png',
+  'confetti-8': 'assets/confetti-8.png',
+  'confetti-9': 'assets/confetti-9.png',
+  'confetti-10': 'assets/confetti-10.png',
+  'confetti-11': 'assets/confetti-11.png',
+  'confetti-12': 'assets/confetti-12.png',
+  'confetti-13': 'assets/confetti-13.png',
+  'group-badge': 'assets/group-badge.png',
+  'hand': 'assets/hand.png',
+  'intro-group': 'assets/intro-group.jpg',
+  'intro-long': 'assets/intro-long.jpg',
+  'intro-mystery': 'assets/intro-mystery.jpg',
+  'lbus-a': 'assets/lbus-a.png',
+  'lbus-a-ice': 'assets/lbus-a-ice.png',
+  'lbus-b': 'assets/lbus-b.png',
+  'lbus-b-ice': 'assets/lbus-b-ice.png',
+  'lbus-c': 'assets/lbus-c.png',
+  'lbus-c-ice': 'assets/lbus-c-ice.png',
+  'lbus-d': 'assets/lbus-d.png',
+  'lbus-d-ice': 'assets/lbus-d-ice.png',
+  'mystery': 'assets/mystery.png',
+  'mystery-ice': 'assets/mystery-ice.png',
+  'panel': 'assets/panel.png',
+  'panel-card': 'assets/panel-card.png',
+  'pax-a-0': 'assets/pax-a-0.png',
+  'pax-a-1': 'assets/pax-a-1.png',
+  'pax-a-2': 'assets/pax-a-2.png',
+  'pax-b-0': 'assets/pax-b-0.png',
+  'pax-b-1': 'assets/pax-b-1.png',
+  'pax-b-2': 'assets/pax-b-2.png',
+  'pax-c-0': 'assets/pax-c-0.png',
+  'pax-c-1': 'assets/pax-c-1.png',
+  'pax-c-2': 'assets/pax-c-2.png',
+  'pax-d-0': 'assets/pax-d-0.png',
+  'pax-d-1': 'assets/pax-d-1.png',
+  'pax-d-2': 'assets/pax-d-2.png',
+  'pill': 'assets/pill.png',
+  'share': 'assets/share.png',
+  'share-illu': 'assets/share-illu.jpg',
+  'star-gold': 'assets/star-gold.png',
+  'star-grey': 'assets/star-grey.png',
+  'tile-level': 'assets/tile-level.png',
+  'tile-locked': 'assets/tile-locked.png',
+  'tile-lot': 'assets/tile-lot.jpg',
+  'tile-spot': 'assets/tile-spot.jpg',
+  'tile-spot-locked': 'assets/tile-spot-locked.jpg',
+  'tile-spot-temp': 'assets/tile-spot-temp.jpg',
+  'ui-select': 'assets/ui-select.jpg',
+  'ui-start': 'assets/ui-start.jpg',
+  'unlock': 'assets/unlock.png',
+};
+
 function assetSrc(name) {
-  const jpg = /^(tile-lot|tile-spot|tile-spot-locked|tile-spot-temp|bg-play|ui-start|ui-select|intro-long|intro-group|intro-mystery|share-illu)$/;
-  return 'assets/' + name + (jpg.test(name) ? '.jpg' : '.png');
+  return ASSET_SRC[name] || '';
 }
 
 class Ent {
@@ -70,7 +154,6 @@ function createGame(canvas, assets) {
   let screen = 'health'; // health | start | select | play | loading
   let selectPage = 0;
   const SELECT_PER = 20;
-  const tintCache = {};
   let G = null;
   let lastSpotSig = '';
   let toastTimer = 0;
@@ -123,7 +206,9 @@ function createGame(canvas, assets) {
 
   function resize() {
     const info = env.getWindowInfo();
-    const W = info.windowWidth, H = info.windowHeight, dpr = Math.max(1, info.pixelRatio || 2);
+    const W = info.windowWidth, H = info.windowHeight;
+    // 手机 3 倍画布再加阴影模糊，上车和发车会掉帧。画面按 2 倍画就够。
+    const dpr = Math.min(2, Math.max(1, info.pixelRatio || 2));
     canvas.width = Math.max(1, Math.round(W * dpr));
     canvas.height = Math.max(1, Math.round(H * dpr));
     const scale = Math.min(W / C.STAGE_W, H / C.STAGE_H);
@@ -139,6 +224,10 @@ function createGame(canvas, assets) {
   }
 
   function im(name) { return assets[name] || null; }
+  function versionText() {
+    const v = String(C.VERSION).replace(/^DUIHAO-WX-/, '');
+    return C.BUILD ? (v + ' · 构建' + C.BUILD) : v;
+  }
 
   function add(start, dur, fn, done) { return clock.add(start, dur, fn, done); }
   function at(time, fn) { return clock.at(time, fn); }
@@ -181,24 +270,33 @@ function createGame(canvas, assets) {
     while (j > 0 && gid[j] === gid[j - 1]) j--;
     return gsz[j] || 1;
   }
-  function queueGap(i) {
-    if (i <= 0) return C.PAX_SP;
-    if (G.state.gid[i] === G.state.gid[i - 1]) return C.PAX_SP;
-    if (groupSizeAt(i - 1) > 1 || groupSizeAt(i) > 1) return C.PAX_SP + C.PAX_GROUP_GAP;
+  function standingIndices() {
+    const out = [];
+    for (let i = 0; i < G.pax.length; i++) {
+      const e = G.pax[i];
+      if (!e.walking && !e.gone) out.push(i);
+    }
+    return out;
+  }
+  function gapBetween(prevIdx, idx) {
+    if (prevIdx < 0) return C.PAX_SP;
+    if (G.state.gid[idx] === G.state.gid[prevIdx]) return C.PAX_SP;
+    if (groupSizeAt(prevIdx) > 1 || groupSizeAt(idx) > 1) return C.PAX_SP + C.PAX_GROUP_GAP;
     return C.PAX_SP;
   }
-  // 同组紧凑，组与组（以及团与单个乘客）之间留出明显空隙。可见人数随空隙收缩，避免窄屏溢出。
-  function computeQueueXs(head) {
-    const qlen = G.state.q.length;
+  // 按当前仍在队列里站着的乘客排位置，不依赖单个 visHead 游标。
+  // 多辆车同时上客、后排先出发也不会把前面或后面的乘客排丢。
+  function computeQueueLayout(standing) {
     const X0 = C.HEAD_X;
     const limit = 318;
-    const xs = new Array(qlen).fill(X0);
+    const xs = new Array(standing.length).fill(X0);
     let x = X0, count = 0;
-    const maxCount = Math.min(C.VISIBLE, Math.max(0, qlen - head));
+    const maxCount = Math.min(C.VISIBLE, standing.length);
     for (let k = 0; k < maxCount; k++) {
-      const i = head + k;
-      const nx = k === 0 ? X0 : x + queueGap(i);
-      if (k > 0 && G.state.gid[i] !== G.state.gid[i - 1]) {
+      const i = standing[k];
+      const prev = k > 0 ? standing[k - 1] : -1;
+      const nx = k === 0 ? X0 : x + gapBetween(prev, i);
+      if (k > 0 && G.state.gid[i] !== G.state.gid[prev]) {
         let end = nx;
         const sz = groupSizeAt(i);
         for (let t = 1; t < sz; t++) end += C.PAX_SP;
@@ -206,17 +304,18 @@ function createGame(canvas, assets) {
       }
       if (nx > limit && count >= 4) break;
       x = Math.min(nx, limit);
-      xs[i] = x;
+      xs[k] = x;
       count++;
     }
-    let edge = count ? xs[head + count - 1] : X0;
-    for (let i = head + count; i < qlen; i++) {
-      edge += queueGap(i);
-      xs[i] = edge;
+    let edge = count ? xs[count - 1] : X0;
+    for (let k = count; k < standing.length; k++) {
+      edge += gapBetween(k > 0 ? standing[k - 1] : -1, standing[k]);
+      xs[k] = edge;
     }
     G.queueXs = xs;
     G.queueShown = count;
-    G.moreX = Math.min(352, (count ? xs[head + count - 1] : X0) + 22);
+    G.visHead = standing.length ? standing[0] : G.pax.length;
+    G.moreX = Math.min(352, (count ? xs[count - 1] : X0) + 22);
     return xs;
   }
   function busImg(v) { return AKEY.bus(v); }
@@ -270,9 +369,9 @@ function createGame(canvas, assets) {
     const state = L.init(level, nSpots);
     G = {
       idx, level, state, history: [], veh: [], pax: [], spots: [], counters: [],
-      visHead: 0, boardCursor: 0, arriveAt: {}, lastBoardEnd: {}, spotFreeAt: [],
+      visHead: 0, boardCursor: 0, boardNext: {}, arriveAt: {}, lastBoardEnd: {}, spotFreeAt: [],
       busyUntil: 0, chain: 0, lastDepartT: -9, lastDepartChain: -1, combo: 0, maxCombo: 0,
-      undoFree: 2, undoUsed: 0, lockUntil: 0, ended: false, tutorial: !!level.tutorial,
+      undoFree: 0, undoUsed: 0, lockUntil: 0, ended: false, tutorial: !!level.tutorial,
       tempSpot: -1, revived: false, shareUnlocked: 0, sharedOnce: false, lockEls: [], groups: [],
       road: { dep: [], arr: [] }, fx: [], headMark: { visible: false, wait: false, text: '队首', color: '#b0561c' },
       more: '', handTarget: null, counterLeft: {},
@@ -307,9 +406,16 @@ function createGame(canvas, assets) {
       const e = new Ent(27, 54, 'pax');
       e.c = c; e.paxFrame = 0; e.flip = C.PAX_FLIP_IDLE; e.z = 500 - i;
       const p = slotPos(i); e.x = p.x; e.y = p.y; e.visible = i < C.VISIBLE;
+      e.alpha = 1;
       if (i < C.VISIBLE) {
-        const t0 = now() + 0.2 + i * 0.05; e.alpha = 0; e.ox = 60;
-        add(t0, 0.35, u => { e.alpha = Math.min(1, u * 2); e.ox = 60 * (1 - E.outC(u)); });
+        const t0 = now() + 0.2 + i * 0.05;
+        e.ox = 40;
+        add(t0, 0.28, u => {
+          if (e.walking || e.gone) return;
+          e.ox = 40 * (1 - E.outC(u));
+        }, () => {
+          if (!e.walking && !e.gone) e.ox = 0;
+        });
       }
       G.pax.push(e);
     });
@@ -449,16 +555,21 @@ function createGame(canvas, assets) {
     }
     return videoAd;
   }
+  let adBusy = false;
   function watchAd(label, done) {
+    if (adBusy) return;
     const ad = ensureAd();
     if (ad && typeof ad.show === 'function') {
+      adBusy = true;
       const onClose = (res) => {
+        adBusy = false;
         try { if (ad.offClose) ad.offClose(onClose); } catch (e) {}
         if (res && res.isEnded) done();
         else toast('需要看完广告才能获得奖励');
       };
       try { if (ad.onClose) ad.onClose(onClose); } catch (e) {}
       const fail = () => {
+        adBusy = false;
         try { if (ad.offClose) ad.offClose(onClose); } catch (e) {}
         toast('广告暂时无法播放，请稍后再试');
       };
@@ -507,53 +618,64 @@ function createGame(canvas, assets) {
   }
 
   function layoutQueue(animate, t0) {
-    const head = G.visHead;
-    const xs = computeQueueXs(head);
+    const standing = standingIndices();
+    const xs = computeQueueLayout(standing);
     const shown = G.queueShown;
     const gen = ++G.layoutGen;
     const tAnim = t0 == null ? now() : t0;
-    G.pax.forEach((e, i) => {
-      if (e.walking || e.gone) return;
-      const k = i - head; if (k < 0) return;
-      const p = { x: xs[i], y: C.FEET_Y };
+    for (let k = 0; k < standing.length; k++) {
+      const i = standing[k];
+      const e = G.pax[i];
+      const p = { x: xs[k], y: C.FEET_Y };
       const wasVisible = e.visible;
-      if (k >= shown) { e.visible = false; e.x = p.x; e.y = p.y; return; }
+      if (k >= shown) { e.visible = false; e.x = p.x; e.y = p.y; continue; }
       e.visible = true;
+      e.alpha = 1;
       if (!animate || !wasVisible) {
         if (!wasVisible && animate) {
-          const from = p.x + (queueGap(i) || C.PAX_SP);
-          e.x = from; e.alpha = 0;
+          const prev = k > 0 ? standing[k - 1] : -1;
+          const from = Math.min(355, p.x + (gapBetween(prev, i) || C.PAX_SP));
+          e.x = from;
+          e.y = p.y;
+          e.ox = 0;
           add(tAnim, 0.18, u => {
-            if (G.layoutGen !== gen) return;
-            e.alpha = u; e.x = lerp(from, p.x, E.outQ(u));
+            if (G.layoutGen !== gen || e.walking || e.gone) return;
+            e.x = lerp(from, p.x, E.outQ(u));
+          }, () => {
+            if (G.layoutGen === gen && !e.walking && !e.gone) e.x = p.x;
           });
         } else { e.x = p.x; e.y = p.y; }
-        return;
+        continue;
       }
       const sx0 = e.x;
-      if (Math.abs(sx0 - p.x) < 0.5) { e.y = p.y; return; }
+      if (Math.abs(sx0 - p.x) < 0.5) { e.y = p.y; continue; }
       add(tAnim, 0.16, u => {
-        if (G.layoutGen !== gen) return;
+        if (G.layoutGen !== gen || e.walking || e.gone) return;
         e.x = lerp(sx0, p.x, E.outQ(u));
         e.oy = -Math.sin(u * Math.PI) * 2.5;
+      }, () => {
+        if (G.layoutGen === gen && !e.walking && !e.gone) { e.x = p.x; e.oy = 0; }
       });
-    });
-    const rem = G.pax.length - head;
+    }
+    const rem = standing.length;
     G.headMark.visible = rem > 0;
     G.more = rem > shown ? `+${rem - shown}` : '';
-    refreshChips();
+    refreshChips(standing);
   }
-  function refreshChips() {
+  function refreshChips(standing) {
     const q = G.state.q;
+    const list = standing || standingIndices();
     ui.chips = [];
-    if (G.visHead >= q.length) { ui.queueCount = ''; return; }
-    let i = G.visHead, n = 0;
-    while (i < q.length && n < 5) {
-      const c = q[i]; let j = i; while (j < q.length && q[j] === c) j++;
-      ui.chips.push({ c, text: `${C.CNAME[c]}×${j - i}`, first: n === 0 });
-      i = j; n++;
+    if (!list.length) { ui.queueCount = ''; return; }
+    let idx = 0, n = 0;
+    while (idx < list.length && n < 5) {
+      const c = q[list[idx]];
+      let j = idx;
+      while (j < list.length && q[list[j]] === c) j++;
+      ui.chips.push({ c, text: `${C.CNAME[c]}×${j - idx}`, first: n === 0 });
+      idx = j; n++;
     }
-    ui.queueCount = String(q.length - G.visHead);
+    ui.queueCount = String(list.length);
   }
 
   function refreshHUD() {
@@ -613,6 +735,19 @@ function createGame(canvas, assets) {
     G.handTarget = G.veh[id];
   }
 
+  function pickBestSpot(s, t) {
+    let best = -1;
+    let bestScore = Infinity;
+    for (let i = 0; i < s.spots.length; i++) {
+      if (s.spots[i] >= 0) continue;
+      const f = G.spotFreeAt[i] || 0;
+      // 眼前已经空出来的车位立刻优先（按从左到右），否则选最早腾空的车位，绝不无故空等。
+      const score = f <= t ? (-1e9 + i) : f;
+      if (score < bestScore) { bestScore = score; best = i; }
+    }
+    return best;
+  }
+
   function onTap(id) {
     if (!G || G.ended) return;
     const t = now(); if (t < G.lockUntil) return;
@@ -631,9 +766,10 @@ function createGame(canvas, assets) {
     const b = L.blocker(s, id);
     if (b === -2) { toast('闸门还关着'); bump(id, id, t); return; }
     if (b >= 0) { bump(id, b, t); return; }
-    if (!v.block && L.freeSpot(s) < 0) { toast('车位已满'); return; }
+    const preferSpot = v.block ? -1 : pickBestSpot(s, t);
+    if (!v.block && preferSpot < 0) { toast('车位已满'); return; }
     G.history.push(L.clone(s));
-    const r = L.tap(s, id);
+    const r = L.tap(s, id, preferSpot);
     if (!r.ok) { G.history.pop(); return; }
     G.chain++;
     if (G.tutorial) { G.tutorial = false; G.handTarget = null; }
@@ -661,23 +797,36 @@ function createGame(canvas, assets) {
     }, () => { fieldOx = fieldOy = 0; });
   }
 
+  const PAX_STEP = 0.11, PAX_WALK = 0.28, PAX_HOP = 0.12;
+
   function schedule(events, t) {
     const chain = G.chain;
+    let chainMinT = t;
+    let lastBoardV = -1;
+    let lastBoardTb = t;
     for (const ev of events) {
       if (ev.t === 'drive') scheduleDrive(ev.v, ev.spot, t);
-      else if (ev.t === 'board') scheduleBoard(ev.v, ev.pax, ev.left);
+      else if (ev.t === 'board') {
+        if (lastBoardV !== -1 && ev.v !== lastBoardV) {
+          chainMinT = Math.max(chainMinT, lastBoardTb + PAX_STEP);
+        }
+        const tb = scheduleBoard(ev.v, ev.pax, ev.left, chainMinT);
+        lastBoardV = ev.v;
+        lastBoardTb = tb;
+      }
       else if (ev.t === 'depart') scheduleDepart(ev.v, ev.spot, chain);
       else if (ev.t === 'tow') scheduleTow(ev.v, t);
     }
   }
   function drivePath(v, spot) {
     const cpos = cellCenter(v), sx = spotX(spot); const pts = [{ x: cpos.x, y: cpos.y }];
-    if (v.dir === 'U') { if (Math.abs(cpos.x - sx) > 2) { pts.push({ x: cpos.x, y: C.ROAD_Y }, { x: sx, y: C.ROAD_Y }); } }
-    else if (v.dir === 'L') pts.push({ x: C.LANE_L, y: cpos.y }, { x: C.LANE_L, y: C.ROAD_Y }, { x: sx, y: C.ROAD_Y });
-    else if (v.dir === 'R') pts.push({ x: C.LANE_R, y: cpos.y }, { x: C.LANE_R, y: C.ROAD_Y }, { x: sx, y: C.ROAD_Y });
+    // 进站只走下方横道（IN_Y），再开进车位。离站走上方（OUT_Y），两条路线不重合。
+    if (v.dir === 'U') { if (Math.abs(cpos.x - sx) > 2) { pts.push({ x: cpos.x, y: C.IN_Y }, { x: sx, y: C.IN_Y }); } }
+    else if (v.dir === 'L') pts.push({ x: C.LANE_L, y: cpos.y }, { x: C.LANE_L, y: C.IN_Y }, { x: sx, y: C.IN_Y });
+    else if (v.dir === 'R') pts.push({ x: C.LANE_R, y: cpos.y }, { x: C.LANE_R, y: C.IN_Y }, { x: sx, y: C.IN_Y });
     else {
       const side = cpos.x < 195 ? C.LANE_L : C.LANE_R;
-      pts.push({ x: cpos.x, y: C.LANE_B }, { x: side, y: C.LANE_B }, { x: side, y: C.ROAD_Y }, { x: sx, y: C.ROAD_Y });
+      pts.push({ x: cpos.x, y: C.LANE_B }, { x: side, y: C.LANE_B }, { x: side, y: C.IN_Y }, { x: sx, y: C.IN_Y });
     }
     pts.push({ x: sx, y: C.SPOT_CY });
     return buildPath(pts, 18);
@@ -685,36 +834,36 @@ function createGame(canvas, assets) {
   function scheduleDrive(id, spot, t) {
     const e = G.veh[id], v = G.state.veh[id];
     const P = drivePath(v, spot);
-    const dj = Math.max(0, P.total - (C.ROAD_Y - C.SPOT_CY) - 14);
+    const dj = Math.max(0, P.total - (C.IN_Y - C.SPOT_CY) - 14);
     const T1 = 0.12 + dj / 1300, T2 = 0.26;
-    let t1, t2;
-    for (let k = 0; k < 12; k++) {
-      t1 = t + 0.09; t2 = Math.max(t1 + T1, G.spotFreeAt[spot] + 0.03);
-      const ra = t1 + T1 * 0.55, rb = t2 + T2; let hit = null;
-      for (const [a, b] of G.road.dep) if (ra < b && rb > a) { hit = b; break; }
-      if (hit == null) { G.road.arr.push([ra, rb]); break; }
-      t += hit - ra + 0.02;
-    }
+    // 一点就开出车场，和正在上车、正在离站的车同时动。
+    // 目标车位空着就直接开进去；只有车位还被占着时，才在进位前等它空出来。
+    const t1 = t + 0.09;
+    const roadB = t1 + T1;
+    const t2 = Math.max(roadB, (G.spotFreeAt[spot] || 0) + 0.03);
     const arrive = t2 + T2;
     G.arriveAt[id] = arrive + 0.04; G.lastBoardEnd[id] = arrive;
     G.spotFreeAt[spot] = 1e9;
     e.glow = false;
     if (t > now() + 0.05) G.lockUntil = Math.max(G.lockUntil, now() + 0.05);
-    add(t, 0.09, u => { e.idle = false; e.sx = 1 + 0.08 * u; e.sy = 1 - 0.12 * u; e.z = 200; });
+    add(t, 0.09, u => { e.idle = false; e.sx = 1 + 0.06 * u; e.sy = 1 - 0.08 * u; e.z = 200; });
     add(t1, T1, u => {
-      const d = dj * (u < 0.35 ? E.inQ(u / 0.35) * 0.25 : 0.25 + 0.75 * (u - 0.35) / 0.65);
-      const p = pathAt(P, d); e.x = p.x; e.y = p.y; e.rot = angTo(e.rot, p.rot);
-      const st = Math.sin(u * Math.PI);
-      e.sx = lerp(1.08, 1, Math.min(1, u * 4)) - 0.03 * st;
-      e.sy = lerp(0.88, 1, Math.min(1, u * 4)) + 0.07 * st;
+      const p = pathAt(P, dj * u);
+      e.x = p.x; e.y = p.y; e.rot = angTo(e.rot, p.rot);
+      e.sx = 1; e.sy = 1;
     });
+    if (t2 - roadB > 0.02) {
+      add(roadB, t2 - roadB, () => {
+        const p = pathAt(P, dj); e.x = p.x; e.y = p.y;
+      });
+    }
     const ps1 = v.len === 3 ? 0.84 : 1;
     add(t2, T2, u => {
       const d = dj + (P.total - dj) * E.outC(u);
       const p = pathAt(P, d); e.x = p.x; e.y = p.y; e.rot = angTo(e.rot, p.rot);
-      e.sy = 1 + 0.04 * (1 - u); e.ps = lerp(1, ps1, u);
+      e.sy = 1 + 0.03 * (1 - u); e.ps = lerp(1, ps1, u);
     }, () => { e.rot = 0; e.parked = true; e.z = 60; });
-    add(arrive, 0.18, u => { const k = Math.sin(u * Math.PI); e.sy = 1 - 0.06 * k; e.oy = -2 * k; }, () => { e.sy = 1; e.oy = 0; e.idle = true; });
+    add(arrive, 0.16, u => { const k = Math.sin(u * Math.PI); e.sy = 1 - 0.04 * k; e.oy = -1.5 * k; }, () => { e.sy = 1; e.oy = 0; e.idle = true; });
     at(arrive, () => setCounter(spot, v.cap, v.c, false));
     G.counterLeft[id] = v.cap;
     G.busyUntil = Math.max(G.busyUntil, arrive + 0.2);
@@ -726,45 +875,51 @@ function createGame(canvas, assets) {
     el.text = left > 0 ? `还差 ${left}` : '满员!';
     if (pop) el.popT = now();
   }
-  function scheduleBoard(id, paxIdx, left) {
+  function scheduleBoard(id, paxIdx, left, minT) {
     const e = G.veh[id], v = G.state.veh[id], P = G.pax[paxIdx];
-    const tb = Math.max(G.boardCursor, G.arriveAt[id]); G.boardCursor = tb + 0.11;
+    if (!G.boardNext) G.boardNext = {};
+    const tb = Math.max(minT || now(), G.boardNext[id] || 0, G.arriveAt[id] || 0);
+    // 同一辆车错峰 0.11s 连续上车，每人走完 0.28s + 跳入 0.12s，顺滑不瞬移；
+    // 不同车的上车与离站同时进行；已停好的车被连锁触发时，从当前/前波之后接力，不会落回过去时间。
+    G.boardNext[id] = tb + PAX_STEP;
+    const tin = tb + PAX_WALK + PAX_HOP;
+    G.boardCursor = Math.max(G.boardCursor, tin);
     const sx = spotX(v.spot);
-    const WALK = 0.3, HOP = 0.12;
     const door = { x: sx + 17, y: C.SPOT_Y + 22 };
     at(tb, () => {
-      G.visHead = paxIdx + 1; P.walking = true; P.idle = false; P.visible = true; P.z = 900;
+      const wasVis = P.visible;
+      P.walking = true; P.idle = false; P.visible = true;
+      P.alpha = 1; P.sx = P.sy = 1; P.ox = 0; P.oy = 0; P.z = 900;
+      if (!wasVis || P.x > 350) {
+        P.x = Math.min(345, Math.max(C.HEAD_X, G.moreX || 330));
+        P.y = C.FEET_Y;
+      }
       layoutQueue(true, tb);
       const x0 = P.x, y0 = P.y; P.flip = door.x >= x0 ? 1 : -1;
-      add(tb, WALK, u => {
+      add(tb, PAX_WALK, u => {
         const k = E.inOutQ(u); P.x = lerp(x0, door.x, k); P.y = lerp(y0, door.y, k);
-        const step = Math.floor(u * WALK / 0.075); P.paxFrame = 1 + (step % 2);
-        P.oy = -Math.abs(Math.sin(u * Math.PI * 4)) * 3;
+        P.paxFrame = 1 + (Math.floor(u * PAX_WALK / 0.075) % 2);
+        P.oy = -Math.abs(Math.sin(u * Math.PI * 3)) * 4;
       });
-      add(tb + WALK, HOP, u => {
+      add(tb + PAX_WALK, PAX_HOP, u => {
         P.x = lerp(door.x, sx, u); P.y = lerp(door.y, C.SPOT_Y + 52, u);
-        P.oy = -Math.sin(u * Math.PI) * 12;
+        P.oy = -Math.sin(u * Math.PI) * 14;
         const s = 1 - 0.55 * u; P.sx = P.sy = s; P.alpha = 1 - u * u;
       }, () => { P.visible = false; P.gone = true; P.walking = false; });
     });
-    const tin = tb + WALK + HOP;
     at(tin, () => {
       e.seatShown = Math.max(0, v.cap - left);
       setCounter(v.spot, left, v.c, true);
       add(tin, 0.14, u => { const k = Math.sin(u * Math.PI); e.sy = 1 - 0.07 * k; e.sx = 1 + 0.04 * k; e.oy = 1.5 * k; }, () => { e.sy = e.sx = 1; e.oy = 0; });
     });
-    G.lastBoardEnd[id] = tin + 0.14;
+    G.lastBoardEnd[id] = Math.max(G.lastBoardEnd[id] || 0, tin + 0.14);
     G.busyUntil = Math.max(G.busyUntil, tin + 0.2);
+    return tb;
   }
   function scheduleDepart(id, spot, chain) {
     const e = G.veh[id];
-    let td = G.lastBoardEnd[id] + 0.1;
-    for (let k = 0; k < 12; k++) {
-      const a = td + 0.26, b = td + 0.26 + 0.2 + 0.42; let hit = null;
-      for (const [x, y] of G.road.arr) if (a < y && b > x) { hit = y; break; }
-      if (hit == null) { G.road.dep.push([a, b]); break; }
-      td = hit - 0.26 + 0.02;
-    }
+    // 满员就离站，不让路上的另一辆车把发车卡住。
+    const td = G.lastBoardEnd[id] + 0.1;
     if (chain === G.lastDepartChain || td - G.lastDepartT <= C.COMBO_WINDOW) G.combo++; else G.combo = 1;
     G.lastDepartT = td; G.lastDepartChain = chain; G.maxCombo = Math.max(G.maxCombo, G.combo);
     const combo = G.combo, sx = spotX(spot);
@@ -773,16 +928,23 @@ function createGame(canvas, assets) {
     const t1 = td + 0.26, T1 = 0.2;
     at(t1, () => { if (G.counters[spot]) G.counters[spot].opacity = 0; e.z = 210; });
     const ps0 = e.len === 3 ? 0.84 : 1;
+    // 离站：先开到车位前沿（OUT_Y）顺势向右转，再沿上方离站道向右驶出，与下方进站道分开。
     add(t1, T1, u => {
-      const k = E.inOutQ(u); e.y = lerp(C.SPOT_CY, C.ROAD_Y, k); e.x = sx + 6 * k; e.rot = lerp(0, 35, k);
+      const k = E.inOutQ(u);
+      e.y = lerp(C.SPOT_CY, C.OUT_Y, k);
+      e.x = sx + 6 * k;
+      e.rot = lerp(0, 35, k);
       e.sx = 1; e.sy = 1; e.ps = lerp(ps0, 1, u);
     });
-    const t2 = t1 + T1, T2 = 0.42; const x0 = sx + 6;
+    const t2 = t1 + T1, T2 = 0.42;
+    const x0 = sx + 6;
     add(t2, T2, u => {
-      const k = E.inQ(u); e.x = lerp(x0, 450, k); e.y = C.ROAD_Y;
-      e.rot = lerp(35, 90, Math.min(1, u * 3));
-      e.sy = 1 + 0.16 * Math.min(1, u * 2);
-      e.sx = 1 - 0.05 * Math.min(1, u * 2);
+      const k = E.inQ(u);
+      e.x = lerp(x0, 450, k);
+      e.y = C.OUT_Y;
+      e.rot = lerp(35, 90, Math.min(1, u * 2.8));
+      e.sy = 1 + 0.1 * Math.min(1, u * 2);
+      e.sx = 1 - 0.04 * Math.min(1, u * 2);
     }, () => { e.visible = false; });
     G.spotFreeAt[spot] = t1 + T1;
     at(t1 + T1, () => { const d = G.spots[spot]; if (d) d.flashT = now(); });
@@ -915,8 +1077,19 @@ function createGame(canvas, assets) {
   function requestUndo() {
     if (!G || !G.history.length) { toast('还没有可撤销的步骤'); return; }
     if (now() < G.lockUntil) return;
-    if (G.undoFree > 0) { G.undoFree--; analytics.undo(G.idx + 1, 'free'); doUndo(); return; }
-    watchAd('看完获得 1 次撤销', () => { analytics.undo(G.idx + 1, 'ad'); doUndo(); });
+    watchAd('看完获得 1 次撤销', () => {
+      if (!G || !G.history.length) return;
+      analytics.undo(G.idx + 1, 'ad');
+      doUndo();
+    });
+  }
+  function requestRetry() {
+    if (!G) return;
+    const idx = G.idx;
+    watchAd('看完重新开始本关', () => {
+      if (!G || G.idx !== idx) return;
+      fadeSwap(() => startLevel(idx, 'retry'));
+    });
   }
   function doUndo() {
     cancelAll(); hideCards();
@@ -925,7 +1098,7 @@ function createGame(canvas, assets) {
     prev.over = null; L.status(prev); G.state = prev; G.undoUsed++; G.ended = false;
     G.road = { dep: [], arr: [] };
     const t = now(), Dur = 0.4; G.lockUntil = t + Dur;
-    G.boardCursor = 0; G.arriveAt = {}; G.lastBoardEnd = {};
+    G.boardCursor = 0; G.boardNext = {}; G.arriveAt = {}; G.lastBoardEnd = {};
     G.spotFreeAt = G.spotFreeAt.map(() => 0); G.busyUntil = 0; G.combo = 0; G.lastDepartT = -9;
     G.fx = G.fx.filter(f => !f.dead);
     rewinding = true;
@@ -952,7 +1125,7 @@ function createGame(canvas, assets) {
       }
       const ps0 = e.ps, ps1 = (v.where === 'spot' && v.len === 3) ? 0.84 : 1;
       add(t, Dur, u => { e.ps = lerp(ps0, ps1, u); });
-      if (!e.visible) { e.visible = true; e.x = 430; e.y = C.ROAD_Y; e.rot = 90; e.alpha = 1; }
+      if (!e.visible) { e.visible = true; e.x = 430; e.y = C.OUT_Y; e.rot = 90; e.alpha = 1; }
       const x0 = e.x, y0 = e.y, r0 = e.rot, r1 = angTo(r0, tr);
       e.idle = false;
       add(t, Dur, u => {
@@ -965,22 +1138,33 @@ function createGame(canvas, assets) {
     G.visHead = prev.qi;
     G.depVis = prev.departed || 0;
     (G.state.gates || []).forEach(g => { g.fadeAt = 0; });
-    const xsUndo = computeQueueXs(prev.qi);
+    const prevWasGone = G.pax.map(P => !!(P.gone || !P.visible));
     G.pax.forEach((P, i) => {
-      P.walking = false; P.paxFrame = 0; P.flip = C.PAX_FLIP_IDLE; P.sx = P.sy = 1; P.oy = 0; P.idle = true; P.z = 500 - i;
-      if (i < prev.qi) { P.visible = false; P.gone = true; return; }
-      const k = i - prev.qi; const p = { x: xsUndo[i], y: C.FEET_Y };
-      if (k >= G.queueShown) { P.visible = false; P.gone = false; P.x = p.x; P.y = p.y; return; }
-      if (P.gone || !P.visible) {
-        P.gone = false; P.visible = true; P.x = p.x; P.y = p.y; P.alpha = 0;
-        add(t + 0.1, Dur - 0.1, u => { P.alpha = u; P.sx = P.sy = lerp(.6, 1, E.outBack(u)); });
-      } else {
-        const x0 = P.x, y0 = P.y; P.alpha = 1;
-        add(t, Dur, u => { const kk = E.inOutC(u); P.x = lerp(x0, p.x, kk); P.y = lerp(y0, p.y, kk); });
-      }
+      P.walking = false; P.paxFrame = 0; P.flip = C.PAX_FLIP_IDLE;
+      P.sx = P.sy = 1; P.ox = 0; P.oy = 0; P.idle = true; P.z = 500 - i;
+      P.gone = i < prev.qi;
+      if (P.gone) P.visible = false;
     });
+    const standingUndo = standingIndices();
+    const xsUndo = computeQueueLayout(standingUndo);
+    const shownUndo = G.queueShown;
+    for (let k = 0; k < standingUndo.length; k++) {
+      const i = standingUndo[k];
+      const P = G.pax[i];
+      const p = { x: xsUndo[k], y: C.FEET_Y };
+      if (k >= shownUndo) { P.visible = false; P.x = p.x; P.y = p.y; continue; }
+      if (prevWasGone[i]) {
+        P.visible = true; P.x = p.x; P.y = p.y; P.alpha = 0;
+        add(t + 0.1, Dur - 0.1, u => { P.alpha = u; P.sx = P.sy = lerp(.6, 1, E.outBack(u)); }, () => { P.alpha = 1; P.sx = P.sy = 1; });
+      } else {
+        const x0 = P.x, y0 = P.y; P.visible = true; P.alpha = 1;
+        add(t, Dur, u => { const kk = E.inOutC(u); P.x = lerp(x0, p.x, kk); P.y = lerp(y0, p.y, kk); }, () => { P.x = p.x; P.y = p.y; });
+      }
+    }
+    G.headMark.visible = standingUndo.length > 0;
+    G.more = standingUndo.length > shownUndo ? `+${standingUndo.length - shownUndo}` : '';
+    refreshChips(standingUndo);
     lastSpotSig = '';
-    layoutQueue(false);
     at(t + Dur, () => { rewinding = false; refreshHUD(); });
     refreshHUD();
     if (G.level.tutorial && G.history.length === 0) { G.tutorial = true; placeHand(); }
@@ -1158,6 +1342,12 @@ function createGame(canvas, assets) {
       D.fillText(ctx, ln, 195, y + 28 + ageBadgeH(AGE_BADGE_W) + 86 + i * 36, { size: 16, weight: '700', color: '#6b3f1d' });
     });
     drawBtnImage('btn-primary', 70, y + h - 108, 250, 80, '进入游戏', 'primary', 'btn-health-enter', 24);
+    if (!isCapture()) {
+      D.fillText(ctx, versionText(), 195, 820, {
+        size: 12, weight: '700', color: '#fff',
+        shadows: [{ x: 0, y: 1, color: 'rgba(0,0,0,.6)' }],
+      });
+    }
   }
 
   function drawStart(t) {
@@ -1184,7 +1374,7 @@ function createGame(canvas, assets) {
     if (!isCapture()) {
       drawBtnImage('btn-secondary', 95, 718, 200, 72, '游戏圈', 'secondary', 'btn-club', 20);
     }
-    D.fillText(ctx, '微信版 · 共 ' + LEVELS.length + ' 关', 195, 822, {
+    D.fillText(ctx, '微信版 ' + versionText() + ' · 共 ' + LEVELS.length + ' 关', 195, 822, {
       size: 12, weight: '700', color: '#fff',
       shadows: [{ x: 0, y: 1, color: 'rgba(0,0,0,.6)' }],
     });
@@ -1279,24 +1469,23 @@ function createGame(canvas, assets) {
     ctx.translate(e.x + pose.ox + fieldOx, e.y + pose.oy + fieldOy);
     ctx.rotate(e.rot * Math.PI / 180);
     ctx.scale(pose.sx, pose.sy);
-    // shadow / glow / red
+    // 用纯色椭圆当地影。shadowBlur 在手机上会让上车和发车掉帧。
     const red = e.redUntil > t;
+    ctx.save();
+    ctx.scale(1, 0.32);
+    ctx.beginPath();
+    ctx.ellipse(0, e.h * 0.95, e.w * 0.34, e.h * 0.22, 0, 0, Math.PI * 2);
     if (e.glow) {
       const g = 0.5 + 0.5 * Math.sin(t * (Math.PI * 2 / 1.1));
-      ctx.shadowColor = 'rgba(255, 207, 58, ' + (0.7 + 0.3 * g) + ')';
-      ctx.shadowBlur = 8 + 10 * g;
-      ctx.shadowOffsetY = 0;
+      ctx.fillStyle = 'rgba(255, 207, 58, ' + (0.35 + 0.4 * g) + ')';
     } else if (red) {
-      ctx.shadowColor = 'rgba(255, 32, 32, 0.95)';
-      ctx.shadowBlur = 10;
-      ctx.shadowOffsetY = 0;
+      ctx.fillStyle = 'rgba(255, 32, 32, 0.45)';
     } else {
-      ctx.shadowColor = 'rgba(40,20,5,0.45)';
-      ctx.shadowBlur = e.lift > 1.02 ? 8 : 3;
-      ctx.shadowOffsetY = e.lift > 1.02 ? 8 : 3;
+      ctx.fillStyle = 'rgba(40, 20, 5, 0.28)';
     }
+    ctx.fill();
+    ctx.restore();
     if (img) ctx.drawImage(img, -e.w / 2, -e.h / 2, e.w, e.h);
-    ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
     const vst = G && G.state && G.state.veh[e.id];
     const frozen = vst && !e.block && (vst.ice > 0 || (e.thawUntil && t < e.thawUntil));
     if (frozen) {
@@ -1324,20 +1513,8 @@ function createGame(canvas, assets) {
   }
 
   function icedSprite(key) {
-    const cacheKey = 'ice:' + key;
-    if (tintCache[cacheKey]) return tintCache[cacheKey];
-    const src = im(key);
-    if (!src) return null;
-    try {
-      const c = makeOffscreen(src.width || 64, src.height || 128);
-      const g = c.getContext('2d');
-      g.drawImage(src, 0, 0);
-      g.globalCompositeOperation = 'source-atop';
-      g.fillStyle = 'rgba(186, 226, 255, 0.55)';
-      g.fillRect(0, 0, c.width, c.height);
-      tintCache[cacheKey] = c;
-      return c;
-    } catch (err) { return null; }
+    // 冰色贴图在打包前生成。真机上临时再建一张画布，后面的乘客图会画不出来。
+    return im(key + '-ice');
   }
 
   function drawVehiclePlates(e, t) {
@@ -1396,24 +1573,23 @@ function createGame(canvas, assets) {
   function drawPax(e, t) {
     if (!e.visible || e.alpha <= 0) return;
     const pose = e.pose(t);
-    const key = `pax-${e.c.toLowerCase()}-${e.paxFrame || 0}`;
-    const img = im(key);
+    const c = String(e.c || '').toLowerCase();
+    const frame = e.paxFrame || 0;
+    const img = im('pax-' + c + '-' + frame) || im('pax-' + c + '-0');
+    if (!img) return;
     ctx.save();
     ctx.globalAlpha = e.alpha;
-    ctx.translate(e.x + pose.ox + fieldOx, e.y + pose.oy + fieldOy);
-    ctx.scale(pose.sx * e.flip, pose.sy);
-    ctx.shadowColor = 'rgba(40,20,5,0.35)';
-    ctx.shadowBlur = 2; ctx.shadowOffsetY = 2;
-    if (img) ctx.drawImage(img, -e.w / 2, -e.h, e.w, e.h);
+    ctx.translate(e.x + (pose.ox || 0) + fieldOx, e.y + (pose.oy || 0) + fieldOy);
+    ctx.scale((pose.sx || 1) * ((e.flip || 1) < 0 ? -1 : 1), pose.sy || 1);
+    // 真机上 img.width 经常是 0，九参数 drawImage 会把整队乘客画没。跟车辆一样用五参数。
+    ctx.drawImage(img, -e.w / 2, -e.h, e.w, e.h);
     ctx.restore();
   }
 
   function drawPlay(t) {
     ctx.save();
     ctx.translate(fieldOx, fieldOy);
-    if (rewinding) {
-      try { ctx.filter = 'sepia(0.35) saturate(1.15) brightness(1.04)'; } catch (e) {}
-    }
+    if (rewinding) ctx.globalAlpha = 0.92;
     // background
     const bg = im('bg-play');
     if (bg) ctx.drawImage(bg, 0, 0, C.STAGE_W, C.STAGE_H);
@@ -1452,18 +1628,16 @@ function createGame(canvas, assets) {
       ctx.translate(cx, cy);
       ctx.scale(d.scale || 1, d.scale || 1);
       ctx.globalAlpha = d.opacity == null ? 1 : d.opacity;
-      // flash / warn
+      if (pic) ctx.drawImage(pic, -d.w / 2, -d.h / 2, d.w, d.h);
       if (d.flashT && t - d.flashT < 0.5) {
         const u = (t - d.flashT) / 0.5;
-        ctx.shadowColor = 'rgba(255,243,160,' + (1 - u) + ')';
-        ctx.shadowBlur = 16 * (1 - u);
+        ctx.fillStyle = 'rgba(255,243,160,' + (0.45 * (1 - u)) + ')';
+        ctx.fillRect(-d.w / 2, -d.h / 2, d.w, d.h);
       } else if (d.warn) {
         const g = 0.5 + 0.5 * Math.sin(t * (Math.PI * 2 / 0.8));
-        ctx.shadowColor = 'rgba(255,30,30,' + (0.5 + 0.5 * g) + ')';
-        ctx.shadowBlur = 4 + 10 * g;
+        ctx.fillStyle = 'rgba(255,60,40,' + (0.18 + 0.22 * g) + ')';
+        ctx.fillRect(-d.w / 2, -d.h / 2, d.w, d.h);
       }
-      if (pic) ctx.drawImage(pic, -d.w / 2, -d.h / 2, d.w, d.h);
-      ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0;
       if (d.kind === 'temp') {
         D.fillText(ctx, '临时', 0, -d.h / 2 + 14, {
           size: 11, color: '#fff', shadows: [{ x: 0, y: 1, color: 'rgba(120,50,0,.9)' }],
@@ -1491,11 +1665,12 @@ function createGame(canvas, assets) {
       ctx.restore();
     });
 
-    // vehicles by z, then pax, then fx
+    // 排队的人先画。薄冰关如果先建离屏画布，真机上后面的乘客会整队消失。
+    const pax = G.pax.slice().sort((a, b) => a.z - b.z);
+    pax.forEach(e => { if (!e.walking) drawPax(e, t); });
     const vehs = G.veh.slice().sort((a, b) => a.z - b.z);
     vehs.forEach(e => drawVehicle(e, t));
-    const pax = G.pax.slice().sort((a, b) => a.z - b.z);
-    pax.forEach(e => drawPax(e, t));
+    pax.forEach(e => { if (e.walking) drawPax(e, t); });
 
     // counters
     G.counters.forEach((c) => {
@@ -1596,7 +1771,6 @@ function createGame(canvas, assets) {
       }
     });
 
-    try { ctx.filter = 'none'; } catch (e) {}
     ctx.restore();
 
     // HUD (not shaken)
@@ -1638,14 +1812,11 @@ function createGame(canvas, assets) {
     if (uimg) ctx.drawImage(uimg, -29, -29, 58, 58);
     ctx.restore();
     D.fillText(ctx, '撤销', ubox.x + 31, ubox.y + 68, { size: 12, color: '#fff', shadows: [{ x: 0, y: 1, color: 'rgba(60,30,0,.9)' }] });
-    // badge
+    // badge（撤销、重来均需看广告）
     const badge = im('badge');
     ctx.save(); ctx.translate(ubox.x + 62 - 6, ubox.y + 8);
     if (badge) ctx.drawImage(badge, -13, -13, 26, 26);
-    const undoAd = G && G.undoFree <= 0;
-    D.fillText(ctx, undoAd ? '看' : String(G ? G.undoFree : 2), 0, 0, {
-      size: undoAd ? 10 : 13, color: undoAd ? '#2f7fd0' : '#e2462f',
-    });
+    D.fillText(ctx, '广告', 0, 0, { size: 9, color: '#2f7fd0' });
     ctx.restore();
     pushBtn('btn-undo', ubox.x, ubox.y, ubox.w, ubox.h);
     // retry
@@ -1655,6 +1826,10 @@ function createGame(canvas, assets) {
     if (rimg) ctx.drawImage(rimg, -29, -29, 58, 58);
     ctx.restore();
     D.fillText(ctx, '重来', rbox.x + 31, rbox.y + 68, { size: 12, color: '#fff', shadows: [{ x: 0, y: 1, color: 'rgba(60,30,0,.9)' }] });
+    ctx.save(); ctx.translate(rbox.x + 62 - 6, rbox.y + 8);
+    if (badge) ctx.drawImage(badge, -13, -13, 26, 26);
+    D.fillText(ctx, '广告', 0, 0, { size: 9, color: '#2f7fd0' });
+    ctx.restore();
     pushBtn('btn-retry', rbox.x, rbox.y, rbox.w, rbox.h);
     // spot info
     if (ui.spotInfo) {
@@ -1842,9 +2017,9 @@ function createGame(canvas, assets) {
       const bw = 100, bh = 52;
       const by = top + h - 34 - bh + 8;
       const gap = 10, totalB = bw * 3 + gap * 2, sx = 195 - totalB / 2;
-      drawBtnImage('btn-secondary', sx, by, bw, bh, '撤销', 'secondary', 'fail-undo', 16);
-      drawBtnImage('btn-secondary', sx + bw + gap, by, bw, bh, '重来', 'secondary', 'fail-retry', 16);
-      drawBtnImage('btn-secondary', sx + (bw + gap) * 2, by, bw, bh, '回选关', 'secondary', 'fail-select', 16);
+      drawBtnImage('btn-secondary', sx, by, bw, bh, '看广告撤销', 'secondary', 'fail-undo', 13);
+      drawBtnImage('btn-secondary', sx + bw + gap, by, bw, bh, '看广告重来', 'secondary', 'fail-retry', 13);
+      drawBtnImage('btn-secondary', sx + (bw + gap) * 2, by, bw, bh, '回选关', 'secondary', 'fail-select', 15);
     }
 
     if (ui.modal === 'intro' && ui.intro) {
@@ -1921,24 +2096,25 @@ function createGame(canvas, assets) {
     const { W, H, dpr, scale, ox, oy } = layout;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
-    // letterbox / blurred edges
-    ctx.fillStyle = '#3a2c22';
-    ctx.fillRect(0, 0, W, H);
-    const bg = im('bg-play');
-    if (bg) {
-      ctx.save();
-      try { ctx.filter = 'blur(18px) brightness(0.7)'; } catch (e) {}
-      D.cover(ctx, bg, -20, -20, W + 40, H + 40);
-      try { ctx.filter = 'none'; } catch (e) {}
-      ctx.restore();
+    // letterbox / blurred edges（只有屏比宽于舞台留黑边时才补画，避免满屏重画两遍背景拖慢帧率）
+    if (ox > 1 || oy > 1) {
+      ctx.fillStyle = '#3a2c22';
+      ctx.fillRect(0, 0, W, H);
+      const bg = im('bg-play');
+      if (bg) {
+        ctx.save();
+        ctx.globalAlpha = 0.45;
+        D.cover(ctx, bg, -20, -20, W + 40, H + 40);
+        ctx.restore();
+      }
     }
     ctx.save();
     ctx.translate(ox, oy);
     ctx.scale(scale, scale);
-    // clip to stage
-    ctx.beginPath(); ctx.rect(0, 0, C.STAGE_W, C.STAGE_H); ctx.clip();
+    if (ox > 1 || oy > 1) {
+      ctx.beginPath(); ctx.rect(0, 0, C.STAGE_W, C.STAGE_H); ctx.clip();
+    }
     ctx.imageSmoothingEnabled = true;
-    try { ctx.imageSmoothingQuality = 'high'; } catch (e) {}
 
     renderStage(t);
     ctx.restore();
@@ -1993,7 +2169,7 @@ function createGame(canvas, assets) {
     let c = null;
     if (typeof document !== 'undefined' && document.createElement) c = document.createElement('canvas');
     else if (typeof wx !== 'undefined' && typeof wx.createCanvas === 'function') c = wx.createCanvas();
-    if (!c) throw new Error('无法创建离屏 Canvas');
+    if (!c || c === canvas) throw new Error('无法创建离屏 Canvas');
     c.width = w; c.height = h;
     return c;
   }
@@ -2049,7 +2225,7 @@ function createGame(canvas, assets) {
     }
     if (id === 'play-back') { cancelAll(); hideCards(); G = null; goSelect(); return; }
     if (id === 'btn-undo' || id === 'fail-undo') { requestUndo(); return; }
-    if (id === 'btn-retry' || id === 'fail-retry') { if (G) fadeSwap(() => startLevel(G.idx, 'retry')); return; }
+    if (id === 'btn-retry' || id === 'fail-retry') { requestRetry(); return; }
     if (id === 'win-next') {
       if (!G) return;
       if (G.idx + 1 >= LEVELS.length) { toast('更多关卡敬请期待'); return; }

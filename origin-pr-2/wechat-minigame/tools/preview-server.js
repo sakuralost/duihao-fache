@@ -103,4 +103,5 @@ const server = http.createServer((req, res) => {
   });
 });
 const port = process.env.PORT || 33605;
-server.listen(port, '127.0.0.1', () => console.log('preview http://127.0.0.1:' + port + '/'));
+const host = process.env.HOST || '127.0.0.1';
+server.listen(port, host, () => console.log('preview http://' + host + ':' + port + '/'));

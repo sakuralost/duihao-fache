@@ -55,6 +55,7 @@
         };
       }),
       spots: new Array(spotsN).fill(-1),
+      nextSpot: 0,
       q: P.q, gsz: P.gsz, gid: P.gid, qi: 0, over: null, why: null,
       departed: 0,
       gates: (level.gates || []).map(g => ({ x: g.x, y: g.y, open: g.open | 0 })),
@@ -68,6 +69,7 @@
       spots: s.spots.slice(),
       q: s.q, gsz: s.gsz, gid: s.gid, qi: s.qi, over: s.over, why: s.why,
       departed: s.departed || 0,
+      nextSpot: s.nextSpot || 0,
       gates: s.gates,
     };
   }
@@ -99,6 +101,21 @@
     return -1;
   }
   function freeSpot(s) { return s.spots.indexOf(-1); }
+  // 多个空位轮流用；表现层可传入 preferSpot 优先选眼前已经空出来的车位。
+  function takeSpot(s, preferSpot) {
+    const n = s.spots.length;
+    if (preferSpot != null && preferSpot >= 0 && preferSpot < n && s.spots[preferSpot] < 0) {
+      s.nextSpot = (preferSpot + 1) % n;
+      return preferSpot;
+    }
+    let start = s.nextSpot | 0;
+    if (start < 0 || start >= n) start = 0;
+    for (let k = 0; k < n; k++) {
+      const i = (start + k) % n;
+      if (s.spots[i] < 0) { s.nextSpot = (i + 1) % n; return i; }
+    }
+    return -1;
+  }
   function headColor(s) { return s.qi < s.q.length ? s.q[s.qi] : null; }
   function headSize(s) { return s.qi < s.q.length ? s.gsz[s.qi] : 0; }
   function boardTarget(s) {
@@ -144,7 +161,7 @@
     status(s);
     return ev;
   }
-  function tap(s, id) {
+  function tap(s, id, preferSpot) {
     if (s.over) return { ok: false, reason: 'over' };
     const v = s.veh[id]; if (!v || v.where !== 'lot') return { ok: false, reason: 'gone' };
     if (v.block) {
@@ -160,7 +177,7 @@
     if (v.ice > 0) return { ok: false, reason: 'ice', need: v.ice };
     const b = blocker(s, id); if (b >= 0) return { ok: false, reason: 'blocked', blocker: b };
     if (b === -2) return { ok: false, reason: 'gate' };
-    const sp = freeSpot(s); if (sp < 0) return { ok: false, reason: 'full' };
+    const sp = takeSpot(s, preferSpot); if (sp < 0) return { ok: false, reason: 'full' };
     v.where = 'spot'; v.spot = sp; s.spots[sp] = id;
     advanceCycles(s, id);
     const ev = [{ t: 'drive', v: id, spot: sp }];

@@ -4,10 +4,10 @@ const path = require('path')
 const ci = require('miniprogram-ci')
 
 const APPID = 'wx3fad237336dba3ba'
-const VERSION = '1.0.4'
-const DESC = '对号发车 1.0.4 流量主激励视频，本局首次可分享，之后复活和开车位看广告'
+const VERSION = '1.0.5'
+const DESC = '1.0.5：上车同时可发车、进出分道与空位优先；修复多车并行上客与连锁发车丢乘客及瞬移；优化上车动画流畅度；撤销与重来改为激励视频广告触发。'
 const projectPath = path.resolve(__dirname, '../wechat-minigame-upload')
-const privateKeyPath = '/home/box/secrets/wx3fad237336dba3ba-upload.key'
+const privateKeyPath = '/Users/lost/.openmausbot/workspaces/c5cd1d71-45ea-4c75-9ab1-c3fe9dc15928/secrets/wx3fad237336dba3ba-upload.key'
 
 async function main() {
   const project = new ci.Project({

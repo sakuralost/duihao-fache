@@ -12,9 +12,10 @@ const ROOT = path.join(__dirname, '..');
 const LEVELS_FILE = path.join(ROOT, 'js/levels.js');
 const REPORT_FILE = path.join(__dirname, 'solve-report.json');
 
-const CELL = 44, LOT_X = 63, LOT_Y = 306, ROAD_Y = 286, LANE_L = 47, LANE_R = 343, LANE_B = 682, SPOT_CY = 205;
+const CELL = 44, LOT_X = 63, LOT_Y = 306, IN_Y = 302, LANE_L = 47, LANE_R = 343, LANE_B = 682, SPOT_CY = 205;
 const COMBO_WINDOW = 2.0;
 const TAP_GAP = 0.05;
+const PAX_STEP = 0.11, PAX_WALK = 0.28, PAX_HOP = 0.12;
 
 function mulberry32(seed) {
   let a = seed >>> 0;
@@ -77,12 +78,12 @@ function buildPath(pts, radius) {
 function driveTotal(v, spot, base) {
   const cpos = cellCenter(v), sx = spotX(spot, base);
   const pts = [{ x: cpos.x, y: cpos.y }];
-  if (v.dir === 'U') { if (Math.abs(cpos.x - sx) > 2) pts.push({ x: cpos.x, y: ROAD_Y }, { x: sx, y: ROAD_Y }); }
-  else if (v.dir === 'L') pts.push({ x: LANE_L, y: cpos.y }, { x: LANE_L, y: ROAD_Y }, { x: sx, y: ROAD_Y });
-  else if (v.dir === 'R') pts.push({ x: LANE_R, y: cpos.y }, { x: LANE_R, y: ROAD_Y }, { x: sx, y: ROAD_Y });
+  if (v.dir === 'U') { if (Math.abs(cpos.x - sx) > 2) pts.push({ x: cpos.x, y: IN_Y }, { x: sx, y: IN_Y }); }
+  else if (v.dir === 'L') pts.push({ x: LANE_L, y: cpos.y }, { x: LANE_L, y: IN_Y }, { x: sx, y: IN_Y });
+  else if (v.dir === 'R') pts.push({ x: LANE_R, y: cpos.y }, { x: LANE_R, y: IN_Y }, { x: sx, y: IN_Y });
   else {
     const side = cpos.x < 195 ? LANE_L : LANE_R;
-    pts.push({ x: cpos.x, y: LANE_B }, { x: side, y: LANE_B }, { x: side, y: ROAD_Y }, { x: sx, y: ROAD_Y });
+    pts.push({ x: cpos.x, y: LANE_B }, { x: side, y: LANE_B }, { x: side, y: IN_Y }, { x: sx, y: IN_Y });
   }
   pts.push({ x: sx, y: SPOT_CY });
   return buildPath(pts, 18);
@@ -94,7 +95,7 @@ function comboOf(level, taps, nSpots, windowSec) {
   const anim = {
     spotFreeAt: new Array(nSpots).fill(0),
     roadArr: [], roadDep: [],
-    boardCursor: 0, arriveAt: {}, lastBoardEnd: {},
+    boardCursor: 0, boardNext: {}, arriveAt: {}, lastBoardEnd: {},
     combo: 0, maxCombo: 0, lastT: -9, lastChain: -1,
   };
   let t = 0;
@@ -103,7 +104,14 @@ function comboOf(level, taps, nSpots, windowSec) {
     const v = s.veh[id];
     if (!v || v.where !== 'lot') return { maxCombo: 0, win: false, reason: 'stale' };
     const snap = { x: v.x, y: v.y, dir: v.dir, len: v.len, id: v.id };
-    const r = L.tap(s, id);
+    let preferSpot = -1, bestScore = Infinity;
+    for (let i = 0; i < s.spots.length; i++) {
+      if (s.spots[i] >= 0) continue;
+      const f = anim.spotFreeAt[i] || 0;
+      const sc = f <= t ? (-1e9 + i) : f;
+      if (sc < bestScore) { bestScore = sc; preferSpot = i; }
+    }
+    const r = L.tap(s, id, preferSpot);
     if (!r.ok) return { maxCombo: anim.maxCombo, win: false, reason: r.reason };
     scheduleTap(anim, r.events, t, snap, nSpots, windowSec);
     t += TAP_GAP;
@@ -113,45 +121,45 @@ function comboOf(level, taps, nSpots, windowSec) {
 
 function scheduleTap(anim, events, t0, snap, base, windowSec) {
   let tDrive = t0;
+  let chainMinT = t0;
+  let lastBoardV = -1;
+  let lastBoardTb = t0;
   for (const ev of events) {
     if (ev.t === 'drive') schedDrive(anim, ev, tDrive, snap, base);
-    else if (ev.t === 'board') schedBoard(anim, ev);
+    else if (ev.t === 'board') {
+      if (lastBoardV !== -1 && ev.v !== lastBoardV) {
+        chainMinT = Math.max(chainMinT, lastBoardTb + PAX_STEP);
+      }
+      const tb = schedBoard(anim, ev, chainMinT);
+      lastBoardV = ev.v;
+      lastBoardTb = tb;
+    }
     else if (ev.t === 'depart') schedDepart(anim, ev, t0, windowSec);
   }
 }
 function schedDrive(anim, ev, t, snap, base) {
   const total = driveTotal(snap, ev.spot, base);
-  const dj = Math.max(0, total - (ROAD_Y - SPOT_CY) - 14);
+  const dj = Math.max(0, total - (IN_Y - SPOT_CY) - 14);
   const T1 = 0.12 + dj / 1300, T2 = 0.26;
-  let t1, t2;
-  for (let k = 0; k < 12; k++) {
-    t1 = t + 0.09;
-    t2 = Math.max(t1 + T1, (anim.spotFreeAt[ev.spot] || 0) + 0.03);
-    const ra = t1 + T1 * 0.55, rb = t2 + T2;
-    let hit = null;
-    for (const ab of anim.roadArr) if (ra < ab[1] && rb > ab[0]) { hit = ab[1]; break; }
-    if (hit == null) { anim.roadArr.push([ra, rb]); break; }
-    t += hit - ra + 0.02;
-  }
+  const t1 = t + 0.09;
+  const roadB = t1 + T1;
+  const t2 = Math.max(roadB, (anim.spotFreeAt[ev.spot] || 0) + 0.03);
   const arrive = t2 + T2;
   anim.arriveAt[ev.v] = arrive + 0.04;
   anim.lastBoardEnd[ev.v] = arrive;
   anim.spotFreeAt[ev.spot] = 1e9;
 }
-function schedBoard(anim, ev) {
-  const tb = Math.max(anim.boardCursor, anim.arriveAt[ev.v] || 0);
-  anim.boardCursor = tb + 0.11;
-  anim.lastBoardEnd[ev.v] = tb + 0.3 + 0.12 + 0.14;
+function schedBoard(anim, ev, minT) {
+  if (!anim.boardNext) anim.boardNext = {};
+  const tb = Math.max(minT || 0, anim.boardNext[ev.v] || 0, anim.arriveAt[ev.v] || 0);
+  anim.boardNext[ev.v] = tb + PAX_STEP;
+  const tin = tb + PAX_WALK + PAX_HOP;
+  anim.boardCursor = Math.max(anim.boardCursor, tin);
+  anim.lastBoardEnd[ev.v] = Math.max(anim.lastBoardEnd[ev.v] || 0, tin + 0.14);
+  return tb;
 }
 function schedDepart(anim, ev, tapT, windowSec) {
-  let td = (anim.lastBoardEnd[ev.v] || 0) + 0.1;
-  for (let k = 0; k < 12; k++) {
-    const a = td + 0.26, b = td + 0.26 + 0.2 + 0.42;
-    let hit = null;
-    for (const xy of anim.roadArr) if (a < xy[1] && b > xy[0]) { hit = xy[1]; break; }
-    if (hit == null) { anim.roadDep.push([a, b]); break; }
-    td = hit - 0.26 + 0.02;
-  }
+  const td = (anim.lastBoardEnd[ev.v] || 0) + 0.1;
   const chain = tapT;
   if (chain === anim.lastChain || td - anim.lastT <= windowSec) anim.combo++;
   else anim.combo = 1;

@@ -1,0 +1,17 @@
+{
+  "name": "duihao-fache-fortify",
+  "version": "1.0.5",
+  "private": true,
+  "scripts": {
+    "code-fortify": "minigame-code-fortify-cli-package-run"
+  },
+  "dependencies": {
+    "minigame-code-fortify-cli": "0.1.8"
+  },
+  "minigame_code_fortify_cli": {
+    "workDir": "../wechat-minigame",
+    "outputDir": "./output",
+    "secretConfig": "/Users/lost/.openmausbot/workspaces/c5cd1d71-45ea-4c75-9ab1-c3fe9dc15928/secrets/duihao-fortify",
+    "timeout_minute": 30
+  }
+}

@@ -39,29 +39,39 @@ function paintLoading(done, total, err) {
   ctx.fillText(Math.round(p * 100) + '%', W / 2, y + 24);
 }
 
+function loadOne(name, left) {
+  return env.loadImage(assetSrc(name)).catch((e) => {
+    if (left <= 0) throw e;
+    return loadOne(name, left - 1);
+  });
+}
+
 function loadAll() {
   const assets = {};
+  const names = ASSET_LIST.filter((n) => n.indexOf('pax-') === 0)
+    .concat(ASSET_LIST.filter((n) => n.indexOf('pax-') !== 0));
+  const total = names.length;
   let done = 0;
-  const total = ASSET_LIST.length;
+  let failed = 0;
   paintLoading(0, total);
-  return new Promise((resolve, reject) => {
-    let failed = 0;
-    const next = () => {
+  const queue = names.slice();
+  function worker() {
+    if (!queue.length) return Promise.resolve();
+    const name = queue.shift();
+    return loadOne(name, 2).then((img) => {
+      assets[name] = img;
+    }).catch((e) => {
+      failed++;
+      console.warn(e && e.message ? e.message : e);
+    }).then(() => {
       done++;
       paintLoading(done, total, failed ? (failed + ' 张图未加载') : null);
-      if (done >= total) resolve(assets);
-    };
-    ASSET_LIST.forEach((name) => {
-      env.loadImage(assetSrc(name)).then((img) => {
-        assets[name] = img;
-        next();
-      }).catch((e) => {
-        failed++;
-        console.warn(e && e.message ? e.message : e);
-        next();
-      });
+      return worker();
     });
-  });
+  }
+  const lanes = [];
+  for (let i = 0; i < 4; i++) lanes.push(worker());
+  return Promise.all(lanes).then(() => assets);
 }
 
 loadAll().then((assets) => {

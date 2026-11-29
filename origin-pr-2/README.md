@@ -2,7 +2,7 @@
 
 这是 Cursor Origin 仓库 `304722377/duihao-fache` 上仍开放的 Pull Request #2 的一份拷贝，不是已经合并的结果。
 
-- 标题：可读性、100 关和连发三星（DUIHAO-WX-1.0.4）
+- 标题：可读性、100 关和连发三星（当前发布版本 DUIHAO-WX-1.0.5）
 - 分支：`cursor/readability-100-levels-6de1`
 - 提交：`289918b6aa6310cf66a9707d4c4ed4ce5dc87470`
 - 对比基线：`main` 的 `e2a99687e4db11acdbc5504b1aafbeb880547d09`
@@ -15,7 +15,7 @@
 
 这一份代码里：
 
-- `js/config.js` 的版本号是 `DUIHAO-WX-1.0.4`
+- `js/config.js` 的版本号是 `DUIHAO-WX-1.0.5`
 - 激励视频广告位 ID 是 `adunit-03972ec4b8c2815a`
 - `js/levels.js` 为 100 关
 - 本局尚未成功分享时，复活和再开一个车位可以选分享或看广告；成功分享一次之后，这两件事只走广告。奖励只留在这一局

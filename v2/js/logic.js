@@ -23,12 +23,13 @@
       cols: level.cols || COLS, rows: level.rows || ROWS,
       veh: level.vehicles.map((v, i) => { const len = v.len || 2; return { id: i, c: v.c, x: v.x, y: v.y, dir: v.dir, len, cap: v.cap || (len === 3 ? 6 : 4), m: !!v.m, where: 'lot', spot: -1, filled: 0 }; }),
       spots: new Array(nSpots || BASE_SPOTS).fill(-1),
+      nextSpot: 0,
       q: P.q, gsz: P.gsz, gid: P.gid, qi: 0, over: null, why: null,
     };
     return s;
   }
   function clone(s) {
-    return { cols: s.cols, rows: s.rows, veh: s.veh.map(v => Object.assign({}, v)), spots: s.spots.slice(), q: s.q, gsz: s.gsz, gid: s.gid, qi: s.qi, over: s.over, why: s.why };
+    return { cols: s.cols, rows: s.rows, veh: s.veh.map(v => Object.assign({}, v)), spots: s.spots.slice(), nextSpot: s.nextSpot || 0, q: s.q, gsz: s.gsz, gid: s.gid, qi: s.qi, over: s.over, why: s.why };
   }
   function occGrid(s) {
     const g = new Array(s.cols * s.rows).fill(-1);
@@ -48,6 +49,16 @@
     return -1;
   }
   function freeSpot(s) { return s.spots.indexOf(-1); }
+  function takeSpot(s) {
+    const n = s.spots.length;
+    let start = s.nextSpot | 0;
+    if (start < 0 || start >= n) start = 0;
+    for (let k = 0; k < n; k++) {
+      const i = (start + k) % n;
+      if (s.spots[i] < 0) { s.nextSpot = (i + 1) % n; return i; }
+    }
+    return -1;
+  }
   function headColor(s) { return s.qi < s.q.length ? s.q[s.qi] : null; }
   function headSize(s) { return s.qi < s.q.length ? s.gsz[s.qi] : 0; }
   // 队首（整团）能上的车：同色、空座 >= 团人数，取最左边的车位
@@ -84,7 +95,7 @@
     if (s.over) return { ok: false, reason: 'over' };
     const v = s.veh[id]; if (!v || v.where !== 'lot') return { ok: false, reason: 'gone' };
     const b = blocker(s, id); if (b >= 0) return { ok: false, reason: 'blocked', blocker: b };
-    const sp = freeSpot(s); if (sp < 0) return { ok: false, reason: 'full' };
+    const sp = takeSpot(s); if (sp < 0) return { ok: false, reason: 'full' };
     v.where = 'spot'; v.spot = sp; s.spots[sp] = id;
     const ev = [{ t: 'drive', v: id, spot: sp }];
     resolve(s, ev);
